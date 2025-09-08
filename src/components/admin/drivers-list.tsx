@@ -5,9 +5,15 @@ import { useData } from "@/contexts/data-context";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { UserPlus, Edit, Users } from "lucide-react";
+import { UserPlus, Users, ChevronDown } from "lucide-react";
 import type { Driver } from "@/lib/data";
 import { AddDriverModal } from "./add-driver-modal";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export function DriversList() {
   const { drivers, updateDriver } = useData();
@@ -28,19 +34,13 @@ export function DriversList() {
     }
   };
 
-  const handleEditStatus = (driver: Driver) => {
-    const newStatus = prompt(`Status atual de ${driver.name}: ${driver.status}\nEscolha o novo status:\n1. Disponível\n2. Férias\n3. Folga`, driver.status);
-    const statusMap: { [key: string]: Driver['status'] } = {
-        '1': 'Disponível',
-        '2': 'Férias',
-        '3': 'Folga'
-    };
-
-    const chosenStatus = statusMap[newStatus || ""];
-    if (chosenStatus) {
-        updateDriver(driver.id, { ...driver, status: chosenStatus });
+  const handleStatusChange = (driver: Driver, newStatus: Driver['status']) => {
+    if (driver.status !== newStatus) {
+      updateDriver(driver.id, { ...driver, status: newStatus });
     }
   };
+  
+  const availableStatuses: Driver['status'][] = ['Disponível', 'Férias', 'Folga'];
 
   return (
     <Card>
@@ -66,9 +66,24 @@ export function DriversList() {
                   <p><strong>Placa:</strong> {driver.carPlate}</p>
                 </div>
               </div>
-              <Button variant="outline" size="sm" onClick={() => handleEditStatus(driver)}>
-                <Edit className="mr-2 h-4 w-4" /> Alterar Status
-              </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline">
+                      Alterar Status <ChevronDown className="ml-2 h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {availableStatuses.map((status) => (
+                      <DropdownMenuItem
+                        key={status}
+                        disabled={driver.status === status}
+                        onSelect={() => handleStatusChange(driver, status)}
+                      >
+                        {status}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
             </CardContent>
           </Card>
         )) : (
