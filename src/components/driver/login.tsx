@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useAuth } from "@/contexts/auth-context";
-import { SteeringWheel, LogIn } from "lucide-react";
+import { Car, LogIn } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const LoginSchema = z.object({
@@ -46,7 +46,7 @@ export function DriverLogin() {
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl flex items-center justify-center gap-2">
-            <SteeringWheel className="h-6 w-6" />
+            <Car className="h-6 w-6" />
             Login do Motorista
           </CardTitle>
           <CardDescription>Acesse sua escala de trabalho.</CardDescription>

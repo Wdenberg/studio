@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { Bus, Moon, Sun, LogIn, PlusCircle, Settings, SteeringWheel, LogOut } from 'lucide-react';
+import { Bus, Moon, Sun, LogIn, PlusCircle, Settings, Car, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/auth-context';
 import { RequestForm } from '@/components/request/request-form';
@@ -110,7 +110,7 @@ export function GetraApp() {
                 <span>Painel Admin</span>
               </button>
               <button onClick={() => setActiveSection('driver')} className={navItemClasses('driver')}>
-                <SteeringWheel size={18} />
+                <Car size={18} />
                 <span>Escala Motorista</span>
               </button>
             </div>

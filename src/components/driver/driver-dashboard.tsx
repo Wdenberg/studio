@@ -5,7 +5,7 @@ import { DriverLogin } from "@/components/driver/login";
 import { DriverRequests } from "@/components/driver/driver-requests";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { SteeringWheel } from "lucide-react";
+import { Car } from "lucide-react";
 import type { Driver } from "@/lib/data";
 
 export function DriverDashboard() {
@@ -36,7 +36,7 @@ export function DriverDashboard() {
         <CardHeader>
           <div className="flex justify-between items-center">
             <CardTitle className="flex items-center gap-3 text-2xl">
-              <SteeringWheel className="h-8 w-8 text-primary" />
+              <Car className="h-8 w-8 text-primary" />
               Minha Escala
             </CardTitle>
             <div className="text-right">
