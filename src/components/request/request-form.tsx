@@ -22,8 +22,8 @@ import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { transportRequestSchema, type TransportRequestFormValues } from "@/lib/schemas";
 import { setores, tipoChamadoOptions } from "@/lib/data";
-import { AlertTriangle, ClipboardList, User, Route, Receipt, Eraser, Eye, Send, Bot, Sparkles, Loader2, Info } from "lucide-react";
-import React from "react";
+import { AlertTriangle, ClipboardList, User, Route, Receipt, Eraser, Eye, Send, Bot, Sparkles, Loader2, Info, Users } from "lucide-react";
+import React, { useState, useEffect } from "react";
 import { PassengerFields } from "./passenger-fields";
 import { useData } from "@/contexts/data-context";
 import { completeTransportForm } from "@/ai/flows/form-completion-tool";
@@ -121,7 +121,7 @@ export function RequestForm() {
       ...data,
       id: Date.now(),
       protocolo: protocol,
-      status: 'Em Aberto',
+      status: 'Em Aberto' as const,
       assignedDriver: null,
       dataHoraSolicitacao: new Date().toISOString(),
     }
