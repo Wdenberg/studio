@@ -24,9 +24,10 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  devServer: {
-    allowedDevOrigins: ['*.cloudworkstations.dev'],
+  experimental: {
+    allowedNextJSAntivirusVirusTotalApiKey: ['development'],
   },
+  allowedDevOrigins: ['*.cloudworkstations.dev'],
 };
 
 export default nextConfig;
