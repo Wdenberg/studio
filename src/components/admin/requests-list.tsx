@@ -5,13 +5,32 @@ import { useData } from "@/contexts/data-context";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Eye, ClipboardList } from "lucide-react";
+import { Eye, ClipboardList, Download } from "lucide-react";
 import type { Request } from "@/lib/data";
 import { RequestDetailsModal } from "./request-details-modal";
+import { exportToExcel } from "@/lib/excel-exporter";
+import { useToast } from "@/hooks/use-toast";
 
 export function RequestsList() {
   const { requests } = useData();
   const [selectedRequest, setSelectedRequest] = useState<Request | null>(null);
+  const { toast } = useToast();
+
+  const handleExport = () => {
+    try {
+      exportToExcel(requests);
+      toast({
+        title: "Exportação bem-sucedida!",
+        description: "A lista de solicitações foi exportada para XLSX.",
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Falha na exportação",
+        description: "Não foi possível exportar os dados.",
+      });
+    }
+  };
 
   const getStatusColor = (status: Request['status']) => {
     switch (status) {
@@ -32,8 +51,11 @@ export function RequestsList() {
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle className="flex items-center gap-2"><ClipboardList />Solicitações de Transporte</CardTitle>
+        <Button onClick={handleExport} variant="outline">
+          <Download className="mr-2 h-4 w-4" /> Exportar para XLSX
+        </Button>
       </CardHeader>
       <CardContent className="space-y-4">
         {sortedRequests.length > 0 ? sortedRequests.map((request) => (

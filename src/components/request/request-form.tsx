@@ -21,7 +21,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { transportRequestSchema, type TransportRequestFormValues } from "@/lib/schemas";
 import { setores, tipoChamadoOptions } from "@/lib/data";
-import { AlertTriangle, ClipboardList, User, Route, Receipt, Eraser, Send, Bot, Sparkles, Loader2, Users } from "lucide-react";
+import { AlertTriangle, ClipboardList, User, Route, Receipt, Eraser, Send, Bot, Sparkles, Loader2, Users, Download } from "lucide-react";
 import React, { useState, useEffect } from "react";
 import { PassengerFields } from "./passenger-fields";
 import { useData } from "@/contexts/data-context";
@@ -29,6 +29,7 @@ import { completeTransportForm } from "@/ai/flows/form-completion-tool";
 import { IMaskInput } from "react-imask";
 import { RequestPreviewModal } from "./request-preview-modal";
 import type { Request } from "@/lib/data";
+import { generatePdf } from "@/lib/pdf-generator";
 
 
 export function RequestForm() {
@@ -142,6 +143,13 @@ export function RequestForm() {
     toast({
       title: "Solicitação Enviada com Sucesso!",
       description: `Seu protocolo é: ${protocol}`,
+      action: (
+        <Button variant="outline" size="sm" onClick={() => generatePdf(requestData)}>
+            <Download className="mr-2 h-4 w-4" />
+            Baixar PDF
+        </Button>
+      ),
+      duration: 15000, // Give user more time to download
     });
     
     setPreviewData(null);

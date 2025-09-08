@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Check, Play, CalendarX2 } from "lucide-react";
 import type { Request } from "@/lib/data";
 import { useToast } from "@/hooks/use-toast";
+import { formatPhone } from "@/lib/utils";
 
 export function DriverRequests() {
   const { requests, updateRequest, updateDriver } = useData();
@@ -22,6 +23,15 @@ export function DriverRequests() {
     r => r.assignedDriver?.id === user.data.id && r.status !== 'Cancelado'
   ).sort((a, b) => new Date(a.dataInicial).getTime() - new Date(b.dataInicial).getTime());
 
+  const handleStartRequest = (requestId: number) => {
+    const request = requests.find(r => r.id === requestId);
+    if (request) {
+      updateRequest(requestId, { ...request, status: 'Em Andamento' });
+      toast({ title: "Demanda iniciada!", description: "Boa viagem!" });
+      refreshAuth();
+    }
+  };
+
   const handleFinishRequest = (requestId: number) => {
     const request = requests.find(r => r.id === requestId);
     if (request) {
@@ -32,13 +42,18 @@ export function DriverRequests() {
     }
   };
 
-   const getStatusColor = (status: Request['status']) => {
+  const getStatusColor = (status: Request['status']) => {
     switch (status) {
       case 'Em Aberto': return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
       case 'Finalizado': return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300';
       case 'Em Andamento': return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300';
       default: return 'bg-gray-100 text-gray-800';
     }
+  };
+  
+  const openWhatsApp = (phone: string) => {
+    const whatsappUrl = `https://wa.me/55${phone.replace(/\D/g, '')}`;
+    window.open(whatsappUrl, '_blank');
   };
 
   return (
@@ -57,17 +72,35 @@ export function DriverRequests() {
           <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
              <div>
                 <p><strong>Solicitante:</strong> {request.nomeSolicitante}</p>
-                <p><strong>Contato:</strong> {request.whatsapp}</p>
+                <p>
+                    <strong>Contato:</strong>
+                    <Button variant="link" className="p-0 h-auto ml-1 text-base" onClick={() => openWhatsApp(request.whatsapp)}>
+                        {formatPhone(request.whatsapp)}
+                    </Button>
+                </p>
+                 <p><strong>Passageiros:</strong></p>
+                 <ul className="list-disc pl-5">
+                    {request.passageiros.map((p, i) => (
+                        <li key={i}>{p.nome} - <Button variant="link" className="p-0 h-auto text-base" onClick={() => openWhatsApp(p.telefone)}>{formatPhone(p.telefone)}</Button></li>
+                    ))}
+                 </ul>
             </div>
             <div>
                 <p><strong>Data:</strong> {new Date(request.dataInicial).toLocaleDateString('pt-BR')} às {request.horaInicial}</p>
+                <p><strong>Origem:</strong> {request.origem}, {request.bairroOrigem}</p>
                 <p><strong>Destino:</strong> {request.destino}</p>
+                <p><strong>Retorno:</strong> {new Date(request.dataRetorno).toLocaleDateString('pt-BR')} às {request.horaRetorno}</p>
             </div>
           </CardContent>
-          <CardFooter className="flex justify-end">
+          <CardFooter className="flex justify-end gap-2">
             {request.status === 'Em Andamento' && (
               <Button onClick={() => handleFinishRequest(request.id)} className="bg-green-600 hover:bg-green-700">
                 <Check className="mr-2 h-4 w-4" /> Finalizar
+              </Button>
+            )}
+             {request.status === 'Em Aberto' && (
+              <Button onClick={() => handleStartRequest(request.id)} variant="default">
+                <Play className="mr-2 h-4 w-4" /> Iniciar
               </Button>
             )}
           </CardFooter>
