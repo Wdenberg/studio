@@ -5,7 +5,7 @@ import { useData } from "@/contexts/data-context";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { UserPlus, Users, ChevronDown } from "lucide-react";
+import { UserPlus, Users, ChevronDown, Edit } from "lucide-react";
 import type { Driver } from "@/lib/data";
 import { AddDriverModal } from "./add-driver-modal";
 import {
@@ -14,10 +14,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { EditDriverModal } from "./edit-driver-modal";
 
 export function DriversList() {
   const { drivers, updateDriver } = useData();
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [editingDriver, setEditingDriver] = useState<Driver | null>(null);
 
   const getStatusVariant = (status: Driver['status']): "default" | "secondary" | "destructive" | "outline" => {
     switch (status) {
@@ -46,7 +48,7 @@ export function DriversList() {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle className="flex items-center gap-2"><Users />Gerenciar Motoristas</CardTitle>
-        <Button onClick={() => setIsModalOpen(true)}>
+        <Button onClick={() => setIsAddModalOpen(true)}>
           <UserPlus className="mr-2 h-4 w-4" /> Adicionar Motorista
         </Button>
       </CardHeader>
@@ -66,10 +68,14 @@ export function DriversList() {
                   <p><strong>Placa:</strong> {driver.carPlate}</p>
                 </div>
               </div>
+              <div className="flex gap-2">
+                <Button variant="secondary" onClick={() => setEditingDriver(driver)}>
+                  <Edit className="mr-2 h-4 w-4" /> Editar
+                </Button>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="outline">
-                      Alterar Status <ChevronDown className="ml-2 h-4 w-4" />
+                      Status <ChevronDown className="ml-2 h-4 w-4" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
@@ -84,6 +90,7 @@ export function DriversList() {
                     ))}
                   </DropdownMenuContent>
                 </DropdownMenu>
+              </div>
             </CardContent>
           </Card>
         )) : (
@@ -93,7 +100,14 @@ export function DriversList() {
             </div>
         )}
       </CardContent>
-      <AddDriverModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
+      <AddDriverModal isOpen={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} />
+      {editingDriver && (
+        <EditDriverModal 
+            isOpen={!!editingDriver} 
+            onClose={() => setEditingDriver(null)} 
+            driver={editingDriver}
+        />
+      )}
     </Card>
   );
 }
