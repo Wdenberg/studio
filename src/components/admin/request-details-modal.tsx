@@ -1,0 +1,154 @@
+"use client";
+
+import { useData } from "@/contexts/data-context";
+import type { Request, Driver } from "@/lib/data";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
+import { Check, X, Info, User, Users, Route, Receipt, Phone } from "lucide-react";
+import { useState } from "react";
+import { Badge } from "../ui/badge";
+
+interface RequestDetailsModalProps {
+  request: Request | null;
+  onClose: () => void;
+}
+
+export function RequestDetailsModal({ request, onClose }: RequestDetailsModalProps) {
+  const { drivers, updateRequest, updateDriver } = useData();
+  const [selectedDriverId, setSelectedDriverId] = useState<string>("");
+  const { toast } = useToast();
+
+  if (!request) return null;
+
+  const getStatusColor = (status: Request['status']) => {
+    switch (status) {
+        case 'Em Aberto': return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
+        case 'Finalizado': return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300';
+        case 'Cancelado': return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
+        case 'Em Andamento': return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300';
+        default: return 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-300';
+    }
+  }
+
+  const handleConfirm = () => {
+    if (!selectedDriverId) {
+      toast({ variant: "destructive", title: "Selecione um motorista" });
+      return;
+    }
+    const driver = drivers.find(d => d.id === parseInt(selectedDriverId));
+    if (driver) {
+      const updatedRequest = { ...request, status: 'Em Andamento' as const, assignedDriver: driver };
+      updateRequest(request.id, updatedRequest);
+      updateDriver(driver.id, { ...driver, status: 'Em Demanda' as const });
+      toast({ title: "Solicitação confirmada e atribuída!" });
+
+      const message = `Getra informa: sua solicitação foi confirmada. Protocolo: ${request.protocolo}. Motorista: ${driver.name}, Veículo: ${driver.carModel} (${driver.carPlate}), Contato: ${driver.phone}.`;
+      const whatsappUrl = `https://wa.me/55${request.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`;
+      window.open(whatsappUrl, '_blank');
+
+      onClose();
+    }
+  };
+
+  const handleCancel = () => {
+     if (confirm('Tem certeza que deseja cancelar esta solicitação?')) {
+        const updatedRequest = { ...request, status: 'Cancelado' as const };
+        if (request.assignedDriver) {
+            const driver = drivers.find(d => d.id === request.assignedDriver?.id);
+            if(driver) updateDriver(driver.id, { ...driver, status: 'Disponível' as const });
+        }
+        updateRequest(request.id, updatedRequest);
+        toast({ title: "Solicitação cancelada." });
+        onClose();
+    }
+  };
+
+  const availableDrivers = drivers.filter(d => d.status === 'Disponível');
+
+  return (
+    <Dialog open={!!request} onOpenChange={onClose}>
+      <DialogContent className="max-w-4xl">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2"><Info />Detalhes da Solicitação</DialogTitle>
+          <DialogDescription>Protocolo: {request.protocolo} - <Badge className={getStatusColor(request.status)}>{request.status}</Badge></DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4 max-h-[60vh] overflow-y-auto p-4">
+          {/* Details sections */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+                <h4 className="font-semibold flex items-center gap-2"><User/>Solicitante</h4>
+                <p className="text-sm"><strong>Email:</strong> {request.email}</p>
+                <p className="text-sm"><strong>Contato:</strong> {request.whatsapp}</p>
+                <p className="text-sm"><strong>Setor:</strong> {request.setor}</p>
+                <p className="text-sm"><strong>Tipo:</strong> {request.tipoChamado}</p>
+                {request.justificativa && <p className="text-sm"><strong>Justificativa:</strong> {request.justificativa}</p>}
+            </div>
+             <div className="space-y-2">
+                <h4 className="font-semibold flex items-center gap-2"><Route/>Viagem</h4>
+                <p className="text-sm"><strong>Origem:</strong> {request.origem}, {request.bairroOrigem}, {request.cidadeOrigem}</p>
+                <p className="text-sm"><strong>Destino:</strong> {request.destino}</p>
+                <p className="text-sm"><strong>Saída:</strong> {new Date(request.dataInicial).toLocaleDateString('pt-BR')} às {request.horaInicial}</p>
+                <p className="text-sm"><strong>Retorno:</strong> {new Date(request.dataRetorno).toLocaleDateString('pt-BR')} às {request.horaRetorno}</p>
+                <p className="text-sm"><strong>Tipo Viagem:</strong> {request.tipoViagem}</p>
+                <p className="text-sm"><strong>Paradas:</strong> {request.paradaTrajeto}</p>
+                {request.infoComplementares && <p className="text-sm"><strong>Info Paradas:</strong> {request.infoComplementares}</p>}
+            </div>
+          </div>
+          <div>
+            <h4 className="font-semibold flex items-center gap-2 mb-2"><Users/>Passageiros</h4>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+            {request.passageiros.map((p, i) => (
+              <div key={i} className="text-sm bg-muted/50 p-2 rounded-md">
+                <p><strong>Nome:</strong> {p.nome}</p>
+                <p><strong>CPF:</strong> {p.cpf}</p>
+                <p><strong>Cargo:</strong> {p.cargo}</p>
+                <p><strong>Telefone:</strong> {p.telefone}</p>
+              </div>
+            ))}
+            </div>
+          </div>
+
+          {/* Driver Assignment */}
+          {request.status === 'Em Aberto' && (
+            <div className="pt-4">
+              <h4 className="font-semibold mb-2">Atribuir Motorista</h4>
+              <Select onValueChange={setSelectedDriverId}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecione um motorista disponível" />
+                </SelectTrigger>
+                <SelectContent>
+                  {availableDrivers.length > 0 ? (
+                    availableDrivers.map(d => <SelectItem key={d.id} value={d.id.toString()}>{d.name} - {d.carModel}</SelectItem>)
+                  ) : (
+                    <div className="p-2 text-center text-sm text-muted-foreground">Nenhum motorista disponível</div>
+                  )}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+          {request.status !== 'Em Aberto' && request.assignedDriver && (
+             <div className="pt-4">
+              <h4 className="font-semibold mb-2">Motorista Atribuído</h4>
+              <div className="bg-muted/50 p-3 rounded-md">
+                <p><strong>Nome:</strong> {request.assignedDriver.name}</p>
+                <p><strong>Veículo:</strong> {request.assignedDriver.carModel} ({request.assignedDriver.carPlate})</p>
+                <p><strong>Contato:</strong> {request.assignedDriver.phone}</p>
+              </div>
+            </div>
+          )}
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Fechar</Button>
+          {request.status !== 'Cancelado' && request.status !== 'Finalizado' && (
+            <Button variant="destructive" onClick={handleCancel}><X className="mr-2 h-4 w-4"/>Cancelar Solicitação</Button>
+          )}
+          {request.status === 'Em Aberto' && (
+            <Button onClick={handleConfirm} disabled={!selectedDriverId}><Check className="mr-2 h-4 w-4"/>Confirmar e Atribuir</Button>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -1,0 +1,49 @@
+"use client";
+
+import { useAuth } from "@/contexts/auth-context";
+import { AdminLogin } from "@/components/admin/login";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { RequestsList } from "@/components/admin/requests-list";
+import { DriversList } from "@/components/admin/drivers-list";
+import { VehiclesList } from "@/components/admin/vehicles-list";
+import { ClipboardList, Users, Car, Gauge } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
+
+export function AdminPanel() {
+  const { user } = useAuth();
+
+  if (!user || user.type !== 'admin') {
+    return <AdminLogin />;
+  }
+
+  return (
+    <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+      <Card className="shadow-lg">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-3 text-2xl">
+            <Gauge className="h-8 w-8 text-primary" />
+            Painel Administrativo
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Tabs defaultValue="requests" className="w-full">
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="requests"><ClipboardList className="mr-2 h-4 w-4" />Solicitações</TabsTrigger>
+              <TabsTrigger value="drivers"><Users className="mr-2 h-4 w-4" />Motoristas</TabsTrigger>
+              <TabsTrigger value="vehicles"><Car className="mr-2 h-4 w-4" />Veículos</TabsTrigger>
+            </TabsList>
+            <TabsContent value="requests" className="mt-4">
+              <RequestsList />
+            </TabsContent>
+            <TabsContent value="drivers" className="mt-4">
+              <DriversList />
+            </TabsContent>
+            <TabsContent value="vehicles" className="mt-4">
+              <VehiclesList />
+            </TabsContent>
+          </Tabs>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

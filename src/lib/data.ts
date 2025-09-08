@@ -1,0 +1,104 @@
+export const setores = [
+    { value: "BPE", label: "BPE - BIBLIOTECA DO ESTADO" },
+    { value: "CAC", label: "CAC - COORDENAÇÃO DE AÇÕES CULTURAIS" },
+    { value: "CENSO", label: "CENSO - CONSELHO DE ALIMENTAÇÃO ESCOLAR DE PERNAMBUCO" },
+    { value: "GAB", label: "GAB - GABINETE" },
+    { value: "GAP", label: "GAP - GERÊNCIA DE ADMINISTRAÇÃO DE PESSOAS" },
+    { value: "SUED", label: "SUED - SUPERINTENDÊNCIA DE ORGANIZAÇÃO DA REDE ESCOLAR" },
+    { value: "GEAPE", label: "GEAPE - GERÊNCIA DE AVALIAÇÃO DE MONITORAMENTO DAS POLÍTICAS EDUCACIONAIS" },
+    { value: "GAPE", label: "GAPE - GERÊNCIA DE APOIO AOS PROJETOS EXECUTIVOS" },
+    { value: "GETRAN", label: "GETRAN - GERÊNCIA DE TRANSPORTE" },
+    { value: "GGADM", label: "GGADM - GERÊNCIA GERAL DE ADMINISTRAÇÃO" },
+    { value: "GREE_CARUARU", label: "GREE Caruaru - GERÊNCIA REGIONAL DE EDUCAÇÃO AGRESTE CENTRO NORTE" },
+    { value: "GREE_RECIFE_NORTE", label: "GRE RN - GERÊNCIA REGIONAL DE EDUCAÇÃO RECIFE NORTE" },
+    { value: "GREE_RECIFE_SUL", label: "GRE RS - GERÊNCIA REGIONAL DE EDUCAÇÃO RECIFE SUL" },
+];
+
+export const tipoChamadoOptions = [
+    { value: "Capacitação", label: "Capacitação" },
+    { value: "Entregas de Documentos", label: "Entregas de Documentos" },
+    { value: "Entrega de Materiais", label: "Entrega de Materiais" },
+    { value: "Extra Horário", label: "Extra Horário" },
+    { value: "Fiscalização", label: "Fiscalização" },
+    { value: "Monitoramento", label: "Monitoramento" },
+    { value: "Visita Técnica", label: "Visita Técnica" },
+    { value: "Reunião", label: "Reunião" },
+    { value: "Serviços de Manutenção", label: "Serviços de Manutenção" },
+    { value: "Outros", label: "Outros (Citar na Justificativa)" },
+];
+
+export interface Passenger {
+    nome: string;
+    telefone: string;
+    cargo: string;
+    cpf: string;
+}
+
+export interface Driver {
+    id: number;
+    name: string;
+    matricula: string;
+    phone: string;
+    carModel: string;
+    carPlate: string;
+    password?: string;
+    status: 'Disponível' | 'Em Demanda' | 'Férias' | 'Folga';
+}
+
+export interface Request {
+    id: number;
+    protocolo: string;
+    dataHoraSolicitacao: string;
+    status: 'Em Aberto' | 'Em Andamento' | 'Finalizado' | 'Cancelado';
+    email: string;
+    whatsapp: string;
+    setor: string;
+    tipoChamado: string;
+    justificativa?: string;
+    passageiros: Passenger[];
+    origem: string;
+    bairroOrigem: string;
+    cidadeOrigem: string;
+    destino: string;
+    dataInicial: string;
+    horaInicial: string;
+    dataRetorno: string;
+    horaRetorno: string;
+    tipoViagem: 'Bate e volta' | 'Com pernoite';
+    paradaTrajeto: 'sim' | 'nao';
+    infoComplementares?: string;
+    assignedDriver: Driver | null;
+}
+
+export const defaultDrivers: Driver[] = [
+    {
+        id: 1,
+        name: 'João Silva',
+        matricula: '12345',
+        phone: '(81) 99999-1111',
+        carModel: 'Toyota Corolla',
+        carPlate: 'ABC-1234',
+        password: 'driver123',
+        status: 'Disponível'
+    },
+    {
+        id: 2,
+        name: 'Maria Santos',
+        matricula: '67890',
+        phone: '(81) 99999-2222',
+        carModel: 'Honda Civic',
+        carPlate: 'DEF-5678',
+        password: 'driver456',
+        status: 'Disponível'
+    },
+     {
+        id: 3,
+        name: 'Carlos Pereira',
+        matricula: '54321',
+        phone: '(81) 99999-3333',
+        carModel: 'Hyundai HB20',
+        carPlate: 'GHI-9012',
+        password: 'driver789',
+        status: 'Disponível'
+    }
+];
