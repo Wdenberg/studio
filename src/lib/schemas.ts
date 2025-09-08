@@ -2,15 +2,15 @@ import * as z from "zod";
 
 const passengerSchema = z.object({
   nome: z.string().min(1, "Nome do passageiro é obrigatório."),
-  telefone: z.string().min(1, "Telefone é obrigatório."),
+  telefone: z.string().min(10, "Telefone inválido.").max(11, "Telefone inválido."),
   cargo: z.string().min(1, "Cargo é obrigatório."),
-  cpf: z.string().min(11, "CPF inválido.").max(14, "CPF inválido."),
+  cpf: z.string().length(11, "CPF deve ter 11 dígitos."),
 });
 
 export const transportRequestSchema = z.object({
   nomeSolicitante: z.string().min(1, "Nome do solicitante é obrigatório."),
   email: z.string().email("E-mail inválido."),
-  whatsapp: z.string().min(8, "WhatsApp ou Ramal é obrigatório."),
+  whatsapp: z.string().min(10, "WhatsApp ou Ramal é obrigatório."),
   setor: z.string().min(1, "Setor é obrigatório."),
   tipoChamado: z.string().min(1, "Tipo de chamado é obrigatório."),
   justificativa: z.string().optional(),

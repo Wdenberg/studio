@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, Controller } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -26,6 +26,10 @@ import React, { useState, useEffect } from "react";
 import { PassengerFields } from "./passenger-fields";
 import { useData } from "@/contexts/data-context";
 import { completeTransportForm } from "@/ai/flows/form-completion-tool";
+import { IMaskInput } from "react-imask";
+import { RequestPreviewModal } from "./request-preview-modal";
+import type { Request } from "@/lib/data";
+
 
 export function RequestForm() {
   const { toast } = useToast();
@@ -33,6 +37,7 @@ export function RequestForm() {
   const [isTimeRestricted, setIsTimeRestricted] = useState(false);
   const [minDate, setMinDate] = useState('');
   const [isAiLoading, setIsAiLoading] = useState(false);
+  const [previewData, setPreviewData] = useState<TransportRequestFormValues | null>(null);
 
   const form = useForm<TransportRequestFormValues>({
     resolver: zodResolver(transportRequestSchema),
@@ -115,25 +120,34 @@ export function RequestForm() {
   };
 
 
-  function onSubmit(data: TransportRequestFormValues) {
+  function onPreview(data: TransportRequestFormValues) {
+    setPreviewData(data);
+  }
+
+  const handleConfirmSubmit = () => {
+    if (!previewData) return;
+
     const protocol = `${Math.floor(Math.random() * 90000) + 10000}/${new Date().getFullYear()}`;
-    const requestData = {
-      ...data,
-      id: Date.now(),
-      protocolo: protocol,
-      status: 'Em Aberto' as const,
-      assignedDriver: null,
-      dataHoraSolicitacao: new Date().toISOString(),
-    }
+    const requestData: Request = {
+        ...previewData,
+        id: Date.now(),
+        protocolo: protocol,
+        status: 'Em Aberto',
+        assignedDriver: null,
+        dataHoraSolicitacao: new Date().toISOString(),
+    };
+    
     addRequest(requestData);
     
     toast({
       title: "Solicitação Enviada com Sucesso!",
       description: `Seu protocolo é: ${protocol}`,
     });
+    
+    setPreviewData(null);
     form.reset();
     form.setValue("passageiros", [{ nome: "", telefone: "", cargo: "", cpf: "" }]);
-  }
+  };
 
   return (
     <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8">
@@ -156,7 +170,7 @@ export function RequestForm() {
           )}
 
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+            <form onSubmit={form.handleSubmit(onPreview)} className="space-y-8">
               
               <Card className="bg-muted/30">
                 <CardHeader>
@@ -211,13 +225,26 @@ export function RequestForm() {
                       <FormMessage />
                     </FormItem>
                   )} />
-                  <FormField control={form.control} name="whatsapp" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>WhatsApp ou Ramal *</FormLabel>
-                      <FormControl><Input placeholder="(81) 99999-9999" {...field} /></FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
+                  <Controller
+                    control={form.control}
+                    name="whatsapp"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>WhatsApp *</FormLabel>
+                        <FormControl>
+                          <IMaskInput
+                            {...field}
+                            mask="(00) 00000-0000"
+                            unmask={true}
+                            onAccept={(value) => field.onChange(value)}
+                            placeholder="(81) 99999-9999"
+                            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                   <div className="md:col-span-2">
                     <FormField control={form.control} name="setor" render={({ field }) => (
                       <FormItem>
@@ -405,6 +432,15 @@ export function RequestForm() {
           </Form>
         </CardContent>
       </Card>
+      
+      {previewData && (
+        <RequestPreviewModal
+          isOpen={!!previewData}
+          onClose={() => setPreviewData(null)}
+          data={previewData}
+          onConfirm={handleConfirmSubmit}
+        />
+      )}
     </div>
   );
 }

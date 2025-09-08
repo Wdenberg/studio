@@ -1,13 +1,14 @@
 "use client";
 
-import type { Control, UseFieldArrayRemove, FieldErrors } from "react-hook-form";
-import { useFieldArray } from "react-hook-form";
+import type { Control, UseFieldArrayRemove, FieldErrors, Controller } from "react-hook-form";
+import { useFieldArray, Controller as ControllerComponent } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { User, Trash2 } from "lucide-react";
 import type { TransportRequestFormValues } from "@/lib/schemas";
+import { IMaskInput } from "react-imask";
 
 interface PassengerFieldsProps {
   control: Control<TransportRequestFormValues>;
@@ -60,14 +61,21 @@ export function PassengerFields({ control, errors }: PassengerFieldsProps) {
                   </FormItem>
                 )}
               />
-              <FormField
+              <ControllerComponent
                 control={control}
                 name={`passageiros.${index}.telefone`}
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Telefone *</FormLabel>
                     <FormControl>
-                      <Input {...field} placeholder="(81) 99999-9999" />
+                       <IMaskInput
+                          {...field}
+                          mask="(00) 00000-0000"
+                          unmask={true}
+                          onAccept={(value) => field.onChange(value)}
+                          placeholder="(81) 99999-9999"
+                          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
+                        />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -86,14 +94,21 @@ export function PassengerFields({ control, errors }: PassengerFieldsProps) {
                   </FormItem>
                 )}
               />
-              <FormField
+              <ControllerComponent
                 control={control}
                 name={`passageiros.${index}.cpf`}
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>CPF *</FormLabel>
                     <FormControl>
-                      <Input {...field} placeholder="000.000.000-00" />
+                       <IMaskInput
+                          {...field}
+                          mask="000.000.000-00"
+                          unmask={true}
+                          onAccept={(value) => field.onChange(value)}
+                          placeholder="000.000.000-00"
+                          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
+                        />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
