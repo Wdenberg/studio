@@ -56,7 +56,7 @@ const prompt = ai.definePrompt({
   name: 'completeTransportFormPrompt',
   input: {schema: CompleteTransportFormInputSchema},
   output: {schema: CompleteTransportFormOutputSchema},
-  prompt: `Based on the provided context and user input, complete the transport request form.
+  prompt: `Based on the provided context and user input, complete the transport request form. Only fill in fields for which you have information.
 
 Context: {{{context}}}
 User Input: {{{userInput}}}
