@@ -79,6 +79,7 @@ export function RequestDetailsModal({ request, onClose }: RequestDetailsModalPro
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
                 <h4 className="font-semibold flex items-center gap-2"><User/>Solicitante</h4>
+                <p className="text-sm"><strong>Nome:</strong> {request.nomeSolicitante}</p>
                 <p className="text-sm"><strong>Email:</strong> {request.email}</p>
                 <p className="text-sm"><strong>Contato:</strong> {request.whatsapp}</p>
                 <p className="text-sm"><strong>Setor:</strong> {request.setor}</p>

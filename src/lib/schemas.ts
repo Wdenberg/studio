@@ -8,6 +8,7 @@ const passengerSchema = z.object({
 });
 
 export const transportRequestSchema = z.object({
+  nomeSolicitante: z.string().min(1, "Nome do solicitante é obrigatório."),
   email: z.string().email("E-mail inválido."),
   whatsapp: z.string().min(8, "WhatsApp ou Ramal é obrigatório."),
   setor: z.string().min(1, "Setor é obrigatório."),

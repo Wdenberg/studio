@@ -18,11 +18,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { transportRequestSchema, type TransportRequestFormValues } from "@/lib/schemas";
 import { setores, tipoChamadoOptions } from "@/lib/data";
-import { AlertTriangle, ClipboardList, User, Route, Receipt, Eraser, Eye, Send, Bot, Sparkles, Loader2, Info, Users } from "lucide-react";
+import { AlertTriangle, ClipboardList, User, Route, Receipt, Eraser, Send, Bot, Sparkles, Loader2, Users } from "lucide-react";
 import React, { useState, useEffect } from "react";
 import { PassengerFields } from "./passenger-fields";
 import { useData } from "@/contexts/data-context";
@@ -38,6 +37,7 @@ export function RequestForm() {
   const form = useForm<TransportRequestFormValues>({
     resolver: zodResolver(transportRequestSchema),
     defaultValues: {
+      nomeSolicitante: "",
       email: "",
       whatsapp: "",
       setor: "",
@@ -197,6 +197,13 @@ export function RequestForm() {
                   <CardTitle className="flex items-center text-lg gap-2"><User className="text-primary"/>Informações do Solicitante</CardTitle>
                 </CardHeader>
                 <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <FormField control={form.control} name="nomeSolicitante" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Nome do Solicitante *</FormLabel>
+                      <FormControl><Input placeholder="Seu nome completo" {...field} /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
                   <FormField control={form.control} name="email" render={({ field }) => (
                     <FormItem>
                       <FormLabel>E-mail *</FormLabel>

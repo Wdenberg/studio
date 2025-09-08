@@ -50,6 +50,7 @@ export interface Request {
     protocolo: string;
     dataHoraSolicitacao: string;
     status: 'Em Aberto' | 'Em Andamento' | 'Finalizado' | 'Cancelado';
+    nomeSolicitante: string;
     email: string;
     whatsapp: string;
     setor: string;

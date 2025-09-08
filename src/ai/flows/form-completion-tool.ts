@@ -22,6 +22,7 @@ export type CompleteTransportFormInput = z.infer<
 >;
 
 const CompleteTransportFormOutputSchema = z.object({
+  nomeSolicitante: z.string().optional().describe('Name of the requester.'),
   email: z.string().email().optional().describe('Email of the requester.'),
   whatsapp: z.string().optional().describe('WhatsApp or phone number of the requester.'),
   setor: z.string().optional().describe('Requesting sector.'),
@@ -61,6 +62,7 @@ Context: {{{context}}}
 User Input: {{{userInput}}}
 
 Fill in the following fields:
+- nomeSolicitante
 - email
 - whatsapp
 - setor

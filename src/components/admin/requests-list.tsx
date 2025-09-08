@@ -45,7 +45,7 @@ export function RequestsList() {
                     <Badge className={getStatusColor(request.status)}>{request.status}</Badge>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                  <p><strong>Solicitante:</strong> {request.email}</p>
+                  <p><strong>Solicitante:</strong> {request.nomeSolicitante}</p>
                   <p><strong>Setor:</strong> {request.setor}</p>
                   <p><strong>Viagem:</strong> {new Date(request.dataInicial).toLocaleDateString('pt-BR')} {request.horaInicial}</p>
                   <p><strong>Origem:</strong> {request.origem}</p>

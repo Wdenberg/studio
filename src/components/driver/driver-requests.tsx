@@ -56,7 +56,7 @@ export function DriverRequests() {
           </CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
              <div>
-                <p><strong>Solicitante:</strong> {request.email}</p>
+                <p><strong>Solicitante:</strong> {request.nomeSolicitante}</p>
                 <p><strong>Contato:</strong> {request.whatsapp}</p>
             </div>
             <div>
