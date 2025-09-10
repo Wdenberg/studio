@@ -1,14 +1,15 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { Bus, Moon, Sun, LogIn, PlusCircle, Settings, Car, LogOut } from 'lucide-react';
+import { Bus, Moon, Sun, LogIn, PlusCircle, Settings, Car, LogOut, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/auth-context';
 import { RequestForm } from '@/components/request/request-form';
 import { AdminPanel } from '@/components/admin/admin-panel';
 import { DriverDashboard } from '@/components/driver/driver-dashboard';
+import { StatusCheck } from '@/components/request/status-check';
 
-type Section = 'request' | 'admin' | 'driver';
+type Section = 'request' | 'admin' | 'driver' | 'status';
 
 const ThemeToggle = () => {
   const [isDarkMode, setIsDarkMode] = useState(false);
@@ -54,6 +55,8 @@ export function GetraApp() {
         return <AdminPanel />;
       case 'driver':
         return <DriverDashboard />;
+      case 'status':
+        return <StatusCheck />;
       case 'request':
       default:
         return <RequestForm />;
@@ -104,6 +107,10 @@ export function GetraApp() {
               <button onClick={() => setActiveSection('request')} className={navItemClasses('request')}>
                 <PlusCircle size={18} />
                 <span>Nova Solicitação</span>
+              </button>
+               <button onClick={() => setActiveSection('status')} className={navItemClasses('status')}>
+                <Search size={18} />
+                <span>Consultar Protocolo</span>
               </button>
               <button onClick={() => setActiveSection('admin')} className={navItemClasses('admin')}>
                 <Settings size={18} />
