@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useData } from "@/contexts/data-context";
@@ -6,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Check, X, Info, User, Users, Route, Receipt, Phone } from "lucide-react";
+import { Check, X, Info, User, Users, Route, Receipt, Phone, UserX } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "../ui/badge";
 
@@ -25,6 +26,7 @@ export function RequestDetailsModal({ request, onClose }: RequestDetailsModalPro
   const getStatusColor = (status: Request['status']) => {
     switch (status) {
         case 'Em Aberto': return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
+        case 'Aceito': return 'bg-sky-100 text-sky-800 dark:bg-sky-900 dark:text-sky-300';
         case 'Finalizado': return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300';
         case 'Cancelado': return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
         case 'Em Andamento': return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300';
@@ -39,7 +41,7 @@ export function RequestDetailsModal({ request, onClose }: RequestDetailsModalPro
     }
     const driver = drivers.find(d => d.id === parseInt(selectedDriverId));
     if (driver) {
-      const updatedRequest = { ...request, status: 'Em Andamento' as const, assignedDriver: driver };
+      const updatedRequest = { ...request, status: 'Em Aberto' as const, assignedDriver: driver };
       updateRequest(request.id, updatedRequest);
       updateDriver(driver.id, { ...driver, status: 'Em Demanda' as const });
       toast({ title: "Solicitação confirmada e atribuída!" });
@@ -52,9 +54,9 @@ export function RequestDetailsModal({ request, onClose }: RequestDetailsModalPro
     }
   };
 
-  const handleCancel = () => {
+  const handleCancel = (reason?: string) => {
      if (confirm('Tem certeza que deseja cancelar esta solicitação?')) {
-        const updatedRequest = { ...request, status: 'Cancelado' as const };
+        const updatedRequest: Request = { ...request, status: 'Cancelado' as const, cancellationReason: reason };
         if (request.assignedDriver) {
             const driver = drivers.find(d => d.id === request.assignedDriver?.id);
             if(driver) updateDriver(driver.id, { ...driver, status: 'Disponível' as const });
@@ -72,7 +74,12 @@ export function RequestDetailsModal({ request, onClose }: RequestDetailsModalPro
       <DialogContent className="max-w-4xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><Info />Detalhes da Solicitação</DialogTitle>
-          <DialogDescription>Protocolo: {request.protocolo} - <Badge className={getStatusColor(request.status)}>{request.status}</Badge></DialogDescription>
+          <DialogDescription>
+            Protocolo: {request.protocolo} - <Badge className={getStatusColor(request.status)}>{request.status}</Badge>
+            {request.status === 'Cancelado' && request.cancellationReason && (
+              <span className="text-xs text-red-500 ml-2">({request.cancellationReason})</span>
+            )}
+          </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 max-h-[60vh] overflow-y-auto p-4">
           {/* Details sections */}
@@ -112,7 +119,7 @@ export function RequestDetailsModal({ request, onClose }: RequestDetailsModalPro
           </div>
 
           {/* Driver Assignment */}
-          {request.status === 'Em Aberto' && (
+          {request.status === 'Em Aberto' && !request.assignedDriver && (
             <div className="pt-4">
               <h4 className="font-semibold mb-2">Atribuir Motorista</h4>
               <Select onValueChange={setSelectedDriverId}>
@@ -127,9 +134,14 @@ export function RequestDetailsModal({ request, onClose }: RequestDetailsModalPro
                   )}
                 </SelectContent>
               </Select>
+               {availableDrivers.length === 0 && (
+                 <Button className="mt-2" variant="destructive" onClick={() => handleCancel('Sem motorista disponível')}>
+                    <UserX className="mr-2 h-4 w-4" /> Cancelar por falta de motorista
+                </Button>
+                )}
             </div>
           )}
-          {request.status !== 'Em Aberto' && request.assignedDriver && (
+          {request.assignedDriver && (
              <div className="pt-4">
               <h4 className="font-semibold mb-2">Motorista Atribuído</h4>
               <div className="bg-muted/50 p-3 rounded-md">
@@ -143,9 +155,9 @@ export function RequestDetailsModal({ request, onClose }: RequestDetailsModalPro
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Fechar</Button>
           {request.status !== 'Cancelado' && request.status !== 'Finalizado' && (
-            <Button variant="destructive" onClick={handleCancel}><X className="mr-2 h-4 w-4"/>Cancelar Solicitação</Button>
+            <Button variant="destructive" onClick={() => handleCancel()}><X className="mr-2 h-4 w-4"/>Cancelar Solicitação</Button>
           )}
-          {request.status === 'Em Aberto' && (
+          {request.status === 'Em Aberto' && !request.assignedDriver && (
             <Button onClick={handleConfirm} disabled={!selectedDriverId}><Check className="mr-2 h-4 w-4"/>Confirmar e Atribuir</Button>
           )}
         </DialogFooter>

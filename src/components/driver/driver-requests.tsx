@@ -1,11 +1,13 @@
+
 "use client";
 
+import { useState, useEffect } from "react";
 import { useData } from "@/contexts/data-context";
 import { useAuth } from "@/contexts/auth-context";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Check, Play, CalendarX2 } from "lucide-react";
+import { Check, Play, CalendarX2, Hand } from "lucide-react";
 import type { Request } from "@/lib/data";
 import { useToast } from "@/hooks/use-toast";
 import { formatPhone } from "@/lib/utils";
@@ -14,6 +16,25 @@ export function DriverRequests() {
   const { requests, updateRequest, updateDriver } = useData();
   const { user, refreshAuth } = useAuth();
   const { toast } = useToast();
+  const [finishableRequests, setFinishableRequests] = useState<Set<number>>(new Set());
+
+  useEffect(() => {
+    const timers = new Map<number, NodeJS.Timeout>();
+
+    requests.forEach(req => {
+      if (req.status === 'Em Andamento' && !finishableRequests.has(req.id)) {
+        const timer = setTimeout(() => {
+          setFinishableRequests(prev => new Set(prev).add(req.id));
+        }, 15 * 60 * 1000); // 15 minutes
+        timers.set(req.id, timer);
+      }
+    });
+
+    return () => {
+      timers.forEach(timer => clearTimeout(timer));
+    };
+  }, [requests, finishableRequests]);
+
 
   if (!user || user.type !== 'driver') {
     return null;
@@ -22,6 +43,15 @@ export function DriverRequests() {
   const myRequests = requests.filter(
     r => r.assignedDriver?.id === user.data.id && r.status !== 'Cancelado'
   ).sort((a, b) => new Date(a.dataInicial).getTime() - new Date(b.dataInicial).getTime());
+
+  const handleAcceptRequest = (requestId: number) => {
+    const request = requests.find(r => r.id === requestId);
+     if (request) {
+      updateRequest(requestId, { ...request, status: 'Aceito' });
+      toast({ title: "Demanda aceita!", description: "Você pode iniciar a viagem agora." });
+      refreshAuth();
+    }
+  };
 
   const handleStartRequest = (requestId: number) => {
     const request = requests.find(r => r.id === requestId);
@@ -45,6 +75,7 @@ export function DriverRequests() {
   const getStatusColor = (status: Request['status']) => {
     switch (status) {
       case 'Em Aberto': return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
+      case 'Aceito': return 'bg-sky-100 text-sky-800 dark:bg-sky-900 dark:text-sky-300';
       case 'Finalizado': return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300';
       case 'Em Andamento': return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300';
       default: return 'bg-gray-100 text-gray-800';
@@ -93,14 +124,19 @@ export function DriverRequests() {
             </div>
           </CardContent>
           <CardFooter className="flex justify-end gap-2">
-            {request.status === 'Em Andamento' && (
-              <Button onClick={() => handleFinishRequest(request.id)} className="bg-green-600 hover:bg-green-700">
-                <Check className="mr-2 h-4 w-4" /> Finalizar
+            {request.status === 'Em Aberto' && (
+              <Button onClick={() => handleAcceptRequest(request.id)} variant="secondary">
+                <Hand className="mr-2 h-4 w-4" /> Aceitar Demanda
               </Button>
             )}
-             {request.status === 'Em Aberto' && (
+            {request.status === 'Aceito' && (
               <Button onClick={() => handleStartRequest(request.id)} variant="default">
-                <Play className="mr-2 h-4 w-4" /> Iniciar
+                <Play className="mr-2 h-4 w-4" /> Iniciar Demanda
+              </Button>
+            )}
+            {request.status === 'Em Andamento' && finishableRequests.has(request.id) && (
+              <Button onClick={() => handleFinishRequest(request.id)} className="bg-green-600 hover:bg-green-700">
+                <Check className="mr-2 h-4 w-4" /> Finalizar Demanda
               </Button>
             )}
           </CardFooter>

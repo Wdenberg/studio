@@ -1,3 +1,4 @@
+
 export const setores = [
     { value: "BPE", label: "BPE - BIBLIOTECA DO ESTADO" },
     { value: "CAC", label: "CAC - COORDENAÇÃO DE AÇÕES CULTURAIS" },
@@ -49,7 +50,7 @@ export interface Request {
     id: number;
     protocolo: string;
     dataHoraSolicitacao: string;
-    status: 'Em Aberto' | 'Em Andamento' | 'Finalizado' | 'Cancelado';
+    status: 'Em Aberto' | 'Aceito' | 'Em Andamento' | 'Finalizado' | 'Cancelado';
     nomeSolicitante: string;
     email: string;
     whatsapp: string;
@@ -69,6 +70,7 @@ export interface Request {
     paradaTrajeto: 'sim' | 'nao';
     infoComplementares?: string;
     assignedDriver: Driver | null;
+    cancellationReason?: string;
 }
 
 export const defaultDrivers: Driver[] = [
