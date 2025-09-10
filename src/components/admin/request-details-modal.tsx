@@ -10,6 +10,18 @@ import { useToast } from "@/hooks/use-toast";
 import { Check, X, Info, User, Users, Route, Receipt, Phone, UserX } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "../ui/badge";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+
 
 interface RequestDetailsModalProps {
   request: Request | null;
@@ -54,17 +66,15 @@ export function RequestDetailsModal({ request, onClose }: RequestDetailsModalPro
     }
   };
 
-  const handleCancel = (reason?: string) => {
-     if (confirm('Tem certeza que deseja cancelar esta solicitação?')) {
-        const updatedRequest: Request = { ...request, status: 'Cancelado' as const, cancellationReason: reason };
-        if (request.assignedDriver) {
-            const driver = drivers.find(d => d.id === request.assignedDriver?.id);
-            if(driver) updateDriver(driver.id, { ...driver, status: 'Disponível' as const });
-        }
-        updateRequest(request.id, updatedRequest);
-        toast({ title: "Solicitação cancelada." });
-        onClose();
+  const handleCancel = (reason: string = 'Cancelado pelo admin') => {
+    const updatedRequest: Request = { ...request, status: 'Cancelado' as const, cancellationReason: reason };
+    if (request.assignedDriver) {
+        const driver = drivers.find(d => d.id === request.assignedDriver?.id);
+        if(driver) updateDriver(driver.id, { ...driver, status: 'Disponível' as const });
     }
+    updateRequest(request.id, updatedRequest);
+    toast({ title: "Solicitação cancelada." });
+    onClose();
   };
 
   const availableDrivers = drivers.filter(d => d.status === 'Disponível');
@@ -155,13 +165,33 @@ export function RequestDetailsModal({ request, onClose }: RequestDetailsModalPro
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Fechar</Button>
           {request.status !== 'Cancelado' && request.status !== 'Finalizado' && (
-            <Button variant="destructive" onClick={() => handleCancel()}><X className="mr-2 h-4 w-4"/>Cancelar Solicitação</Button>
+             <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive"><X className="mr-2 h-4 w-4"/>Cancelar Solicitação</Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Tem certeza?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Esta ação não pode ser desfeita. A solicitação será permanentemente cancelada.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Voltar</AlertDialogCancel>
+                  <AlertDialogAction onClick={() => handleCancel()}>Confirmar Cancelamento</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           )}
           {request.status === 'Em Aberto' && !request.assignedDriver && (
-            <Button onClick={handleConfirm} disabled={!selectedDriverId}><Check className="mr-2 h-4 w-4"/>Confirmar e Atribuir</Button>
+            <Button onClick={handleConfirm} disabled={!selectedDriverId || availableDrivers.length === 0}>
+              <Check className="mr-2 h-4 w-4"/>Confirmar e Atribuir
+            </Button>
           )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
+
+    
