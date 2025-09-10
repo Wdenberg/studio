@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo } from "react";
@@ -7,15 +8,18 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
-import { Calendar as CalendarIcon, History, Filter, X } from "lucide-react";
+import { Calendar as CalendarIcon, History, Filter, X, Download } from "lucide-react";
 import { format, subDays } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import type { DateRange } from "react-day-picker";
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts";
 import { ChartContainer, ChartTooltipContent } from "@/components/ui/chart";
+import { exportToExcel } from "@/lib/excel-exporter";
+import { useToast } from "@/hooks/use-toast";
 
 export function HistoryList() {
   const { requests, drivers } = useData();
+  const { toast } = useToast();
   const [selectedDriverId, setSelectedDriverId] = useState<string>("all");
   const [dateRange, setDateRange] = useState<DateRange | undefined>({
     from: subDays(new Date(), 30),
@@ -63,6 +67,30 @@ export function HistoryList() {
     },
   };
 
+  const handleExport = () => {
+    try {
+      if (filteredRequests.length === 0) {
+        toast({
+          variant: "destructive",
+          title: "Nenhum dado para exportar",
+          description: "Não há viagens finalizadas com os filtros atuais.",
+        });
+        return;
+      }
+      exportToExcel(filteredRequests);
+      toast({
+        title: "Exportação bem-sucedida!",
+        description: "O histórico de viagens foi exportado para XLSX.",
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Falha na exportação",
+        description: "Não foi possível exportar os dados.",
+      });
+    }
+  };
+
   const clearFilters = () => {
     setSelectedDriverId("all");
     setDateRange({ from: subDays(new Date(), 30), to: new Date() });
@@ -70,9 +98,14 @@ export function HistoryList() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2"><History />Histórico de Viagens</CardTitle>
-        <CardDescription>Visualize o histórico de viagens finalizadas e filtre por motorista ou período.</CardDescription>
+      <CardHeader className="flex-col md:flex-row justify-between md:items-center gap-4">
+        <div>
+            <CardTitle className="flex items-center gap-2"><History />Histórico de Viagens</CardTitle>
+            <CardDescription>Visualize o histórico de viagens finalizadas e filtre por motorista ou período.</CardDescription>
+        </div>
+         <Button onClick={handleExport} variant="outline" className="w-full md:w-auto">
+          <Download className="mr-2 h-4 w-4" /> Exportar para XLSX
+        </Button>
       </CardHeader>
       <CardContent>
         {/* Filter Section */}
