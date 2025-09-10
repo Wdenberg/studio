@@ -128,7 +128,12 @@ export function RequestForm() {
   const handleConfirmSubmit = () => {
     if (!previewData) return;
 
-    const protocol = `${Math.floor(Math.random() * 90000) + 10000}/${new Date().getFullYear()}`;
+    const now = new Date();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const year = now.getFullYear();
+    const randomNumber = Math.floor(Math.random() * 90000) + 10000;
+    const protocol = `${randomNumber}/${month}${year}`;
+
     const requestData: Request = {
         ...previewData,
         id: Date.now(),
