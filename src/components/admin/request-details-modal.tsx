@@ -21,6 +21,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
+import { Label } from "../ui/label";
 
 
 interface RequestDetailsModalProps {
@@ -31,6 +33,7 @@ interface RequestDetailsModalProps {
 export function RequestDetailsModal({ request, onClose }: RequestDetailsModalProps) {
   const { drivers, updateRequest, updateDriver } = useData();
   const [selectedDriverId, setSelectedDriverId] = useState<string>("");
+  const [cancellationReason, setCancellationReason] = useState<string>("");
   const { toast } = useToast();
 
   if (!request) return null;
@@ -53,7 +56,7 @@ export function RequestDetailsModal({ request, onClose }: RequestDetailsModalPro
     }
     const driver = drivers.find(d => d.id === parseInt(selectedDriverId));
     if (driver) {
-      const updatedRequest = { ...request, status: 'Em Aberto' as const, assignedDriver: driver };
+      const updatedRequest = { ...request, status: 'Aceito' as const, assignedDriver: driver };
       updateRequest(request.id, updatedRequest);
       updateDriver(driver.id, { ...driver, status: 'Em Demanda' as const });
       toast({ title: "Solicitação confirmada e atribuída!" });
@@ -66,13 +69,23 @@ export function RequestDetailsModal({ request, onClose }: RequestDetailsModalPro
     }
   };
 
-  const handleCancel = (reason: string = 'Cancelado pelo admin') => {
-    const updatedRequest: Request = { ...request, status: 'Cancelado' as const, cancellationReason: reason };
+  const handleCancel = () => {
+    if (!cancellationReason) {
+        toast({ variant: "destructive", title: "Erro", description: "Por favor, selecione um motivo para o cancelamento." });
+        return;
+    }
+
+    const updatedRequest: Request = { ...request, status: 'Cancelado' as const, cancellationReason: cancellationReason };
     if (request.assignedDriver) {
         const driver = drivers.find(d => d.id === request.assignedDriver?.id);
         if(driver) updateDriver(driver.id, { ...driver, status: 'Disponível' as const });
     }
     updateRequest(request.id, updatedRequest);
+    
+    const message = `Getra informa: sua solicitação foi Cancelada. Protocolo: ${request.protocolo}. Motivo: ${cancellationReason}.`;
+    const whatsappUrl = `https://wa.me/55${request.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`;
+    window.open(whatsappUrl, '_blank');
+
     toast({ title: "Solicitação cancelada." });
     onClose();
   };
@@ -129,7 +142,7 @@ export function RequestDetailsModal({ request, onClose }: RequestDetailsModalPro
           </div>
 
           {/* Driver Assignment */}
-          {request.status === 'Em Aberto' && !request.assignedDriver && (
+          {request.status === 'Em Aberto' && (
             <div className="pt-4">
               <h4 className="font-semibold mb-2">Atribuir Motorista</h4>
               <Select onValueChange={setSelectedDriverId}>
@@ -144,11 +157,6 @@ export function RequestDetailsModal({ request, onClose }: RequestDetailsModalPro
                   )}
                 </SelectContent>
               </Select>
-               {availableDrivers.length === 0 && (
-                 <Button className="mt-2" variant="destructive" onClick={() => handleCancel('Sem motorista disponível')}>
-                    <UserX className="mr-2 h-4 w-4" /> Cancelar por falta de motorista
-                </Button>
-                )}
             </div>
           )}
           {request.assignedDriver && (
@@ -171,20 +179,30 @@ export function RequestDetailsModal({ request, onClose }: RequestDetailsModalPro
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Tem certeza?</AlertDialogTitle>
+                  <AlertDialogTitle>Cancelar Solicitação</AlertDialogTitle>
                   <AlertDialogDescription>
-                    Esta ação não pode ser desfeita. A solicitação será permanentemente cancelada.
+                    Selecione o motivo do cancelamento. O solicitante será notificado.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
+                <RadioGroup value={cancellationReason} onValueChange={setCancellationReason} className="my-4 space-y-2">
+                    <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="Sem motorista disponível" id="r1" />
+                        <Label htmlFor="r1">Sem motorista disponível</Label>
+                    </div>
+                     <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="Fora do horário de solicitação" id="r2" />
+                        <Label htmlFor="r2">Fora do horário de solicitação</Label>
+                    </div>
+                </RadioGroup>
                 <AlertDialogFooter>
                   <AlertDialogCancel>Voltar</AlertDialogCancel>
-                  <AlertDialogAction onClick={() => handleCancel()}>Confirmar Cancelamento</AlertDialogAction>
+                  <AlertDialogAction onClick={handleCancel} disabled={!cancellationReason}>Confirmar Cancelamento</AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
           )}
-          {request.status === 'Em Aberto' && !request.assignedDriver && (
-            <Button onClick={handleConfirm} disabled={!selectedDriverId || availableDrivers.length === 0}>
+          {request.status === 'Em Aberto' && (
+            <Button onClick={handleConfirm} disabled={!selectedDriverId}>
               <Check className="mr-2 h-4 w-4"/>Confirmar e Atribuir
             </Button>
           )}
@@ -193,5 +211,3 @@ export function RequestDetailsModal({ request, onClose }: RequestDetailsModalPro
     </Dialog>
   );
 }
-
-    
