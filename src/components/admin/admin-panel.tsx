@@ -6,7 +6,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RequestsList } from "@/components/admin/requests-list";
 import { DriversList } from "@/components/admin/drivers-list";
 import { VehiclesList } from "@/components/admin/vehicles-list";
-import { ClipboardList, Users, Car, Gauge } from "lucide-react";
+import { HistoryList } from "@/components/admin/history-list";
+import { ClipboardList, Users, Car, Gauge, History } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 
 export function AdminPanel() {
@@ -27,10 +28,11 @@ export function AdminPanel() {
         </CardHeader>
         <CardContent>
           <Tabs defaultValue="requests" className="w-full">
-            <TabsList className="grid w-full grid-cols-3">
+            <TabsList className="grid w-full grid-cols-4">
               <TabsTrigger value="requests"><ClipboardList className="mr-2 h-4 w-4" />Solicitações</TabsTrigger>
               <TabsTrigger value="drivers"><Users className="mr-2 h-4 w-4" />Motoristas</TabsTrigger>
               <TabsTrigger value="vehicles"><Car className="mr-2 h-4 w-4" />Veículos</TabsTrigger>
+              <TabsTrigger value="history"><History className="mr-2 h-4 w-4" />Histórico</TabsTrigger>
             </TabsList>
             <TabsContent value="requests" className="mt-4">
               <RequestsList />
@@ -40,6 +42,9 @@ export function AdminPanel() {
             </TabsContent>
             <TabsContent value="vehicles" className="mt-4">
               <VehiclesList />
+            </TabsContent>
+            <TabsContent value="history" className="mt-4">
+                <HistoryList />
             </TabsContent>
           </Tabs>
         </CardContent>
