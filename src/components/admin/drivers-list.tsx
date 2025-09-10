@@ -1,11 +1,12 @@
+
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useData } from "@/contexts/data-context";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { UserPlus, Users, ChevronDown, Edit } from "lucide-react";
+import { UserPlus, Users, ChevronDown, Edit, Search } from "lucide-react";
 import type { Driver } from "@/lib/data";
 import { AddDriverModal } from "./add-driver-modal";
 import {
@@ -15,24 +16,28 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { EditDriverModal } from "./edit-driver-modal";
+import { Input } from "../ui/input";
 
 export function DriversList() {
   const { drivers, updateDriver } = useData();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingDriver, setEditingDriver] = useState<Driver | null>(null);
+  const [nameFilter, setNameFilter] = useState('');
+
+  const filteredDrivers = useMemo(() => {
+    if (!nameFilter) return drivers;
+    return drivers.filter(d => 
+      d.name.toLowerCase().includes(nameFilter.toLowerCase())
+    );
+  }, [drivers, nameFilter]);
 
   const getStatusVariant = (status: Driver['status']): "default" | "secondary" | "destructive" | "outline" => {
     switch (status) {
-      case 'Disponível':
-        return 'default';
-      case 'Em Demanda':
-        return 'secondary';
-      case 'Férias':
-        return 'outline';
-      case 'Folga':
-        return 'outline';
-      default:
-        return 'destructive';
+      case 'Disponível': return 'default';
+      case 'Em Demanda': return 'secondary';
+      case 'Férias': return 'outline';
+      case 'Folga': return 'outline';
+      default: return 'destructive';
     }
   };
 
@@ -46,14 +51,28 @@ export function DriversList() {
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="flex items-center gap-2"><Users />Gerenciar Motoristas</CardTitle>
-        <Button onClick={() => setIsAddModalOpen(true)}>
-          <UserPlus className="mr-2 h-4 w-4" /> Adicionar Motorista
-        </Button>
+      <CardHeader>
+        <div className="flex flex-col md:flex-row justify-between md:items-center gap-4">
+            <div>
+                <CardTitle className="flex items-center gap-2"><Users />Gerenciar Motoristas</CardTitle>
+                <CardDescription>Adicione, edite e gerencie o status dos motoristas.</CardDescription>
+            </div>
+            <Button onClick={() => setIsAddModalOpen(true)} className="w-full md:w-auto">
+                <UserPlus className="mr-2 h-4 w-4" /> Adicionar Motorista
+            </Button>
+        </div>
+         <div className="relative mt-4">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input 
+                placeholder="Filtrar por nome..." 
+                value={nameFilter} 
+                onChange={e => setNameFilter(e.target.value)} 
+                className="pl-10 w-full md:w-1/3" 
+            />
+        </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        {drivers.length > 0 ? drivers.map((driver) => (
+        {filteredDrivers.length > 0 ? filteredDrivers.map((driver) => (
           <Card key={driver.id}>
             <CardContent className="p-4 flex flex-col md:flex-row justify-between items-start md:items-center">
               <div className="flex-1 mb-4 md:mb-0">
@@ -96,7 +115,7 @@ export function DriversList() {
         )) : (
             <div className="text-center py-8 text-muted-foreground">
                 <Users className="mx-auto h-12 w-12" />
-                <p className="mt-4">Nenhum motorista cadastrado.</p>
+                <p className="mt-4">Nenhum motorista encontrado com os filtros atuais.</p>
             </div>
         )}
       </CardContent>
