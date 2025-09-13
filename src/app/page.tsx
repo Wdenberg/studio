@@ -7,7 +7,17 @@ import { useAuth } from "@/contexts/auth-context";
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 
-function App() {
+function Home() {
+  return (
+    <DataProvider>
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
+    </DataProvider>
+  );
+}
+
+function AppContent() {
   const { isDataReady } = useData();
   const { loading } = useAuth();
   const [isClient, setIsClient] = useState(false);
@@ -27,12 +37,4 @@ function App() {
   return <GetraApp />;
 }
 
-export default function Home() {
-  return (
-    <DataProvider>
-      <AuthProvider>
-        <App />
-      </AuthProvider>
-    </DataProvider>
-  );
-}
+export default Home;
