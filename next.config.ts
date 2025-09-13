@@ -25,7 +25,7 @@ const nextConfig: NextConfig = {
     ],
   },
   experimental: {
-    allowedNextJSAntivirusVirusTotalApiKey: ['development'],
+    
   },
   allowedDevOrigins: ['*.cloudworkstations.dev'],
 };
