@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect } from "react";
@@ -16,6 +17,7 @@ import type { Driver } from "@/lib/data";
 const editDriverSchema = z.object({
   name: z.string().min(1, "Nome é obrigatório"),
   matricula: z.string().min(1, "Matrícula é obrigatória"),
+  email: z.string().email("E-mail inválido"),
   phone: z.string().min(1, "Telefone é obrigatório"),
   carModel: z.string().min(1, "Modelo do carro é obrigatório"),
   carPlate: z.string().min(1, "Placa do carro é obrigatória"),
@@ -44,11 +46,10 @@ export function EditDriverModal({ isOpen, onClose, driver }: EditDriverModalProp
   }, [driver, form]);
 
   function onSubmit(data: EditDriverFormValues) {
-    const updatedDriverData: Driver = {
-        ...driver,
+    const updatedDriverData: Partial<Driver> = {
         ...data,
-        // Only update password if a new one is provided
-        password: data.password ? data.password : driver.password,
+        // Password is not directly handled here, as it's a sensitive field.
+        // It should be updated via a separate, secure process (e.g., "reset password" flow).
     };
     
     updateDriver(driver.id, updatedDriverData);
@@ -76,6 +77,9 @@ export function EditDriverModal({ isOpen, onClose, driver }: EditDriverModalProp
             <FormField control={form.control} name="matricula" render={({ field }) => (
               <FormItem><FormLabel>Matrícula</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
             )} />
+            <FormField control={form.control} name="email" render={({ field }) => (
+              <FormItem><FormLabel>Email</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+            )} />
             <FormField control={form.control} name="phone" render={({ field }) => (
               <FormItem><FormLabel>Telefone</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
             )} />
@@ -84,9 +88,6 @@ export function EditDriverModal({ isOpen, onClose, driver }: EditDriverModalProp
             )} />
             <FormField control={form.control} name="carPlate" render={({ field }) => (
               <FormItem><FormLabel>Placa do Carro</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-            )} />
-            <FormField control={form.control} name="password" render={({ field }) => (
-              <FormItem><FormLabel>Nova Senha</FormLabel><FormControl><Input type="password" {...field} placeholder="Deixe em branco para não alterar" /></FormControl><FormMessage /></FormItem>
             )} />
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -125,31 +126,16 @@ export function RequestForm() {
     setPreviewData(data);
   }
 
-  const handleConfirmSubmit = () => {
+  const handleConfirmSubmit = async () => {
     if (!previewData) return;
 
-    const now = new Date();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const year = now.getFullYear();
-    const randomNumber = Math.floor(Math.random() * 90000) + 10000;
-    const protocol = `${randomNumber}/${month}${year}`;
-
-    const requestData: Request = {
-        ...previewData,
-        id: Date.now(),
-        protocolo: protocol,
-        status: 'Em Aberto',
-        assignedDriver: null,
-        dataHoraSolicitacao: new Date().toISOString(),
-    };
-    
-    addRequest(requestData);
+    const protocol = await addRequest(previewData);
     
     toast({
       title: "Solicitação Enviada com Sucesso!",
       description: `Seu protocolo é: ${protocol}`,
       action: (
-        <Button variant="outline" size="sm" onClick={() => generatePdf(requestData)}>
+        <Button variant="outline" size="sm" onClick={() => generatePdf({ ...previewData, id: '', protocolo: protocol, dataHoraSolicitacao: new Date().toISOString(), status: 'Em Aberto', assignedDriver: null })}>
             <Download className="mr-2 h-4 w-4" />
             Baixar PDF
         </Button>

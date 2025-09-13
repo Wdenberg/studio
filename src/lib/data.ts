@@ -36,9 +36,10 @@ export interface Passenger {
 }
 
 export interface Driver {
-    id: number;
+    id: string;
     name: string;
     matricula: string;
+    email?: string;
     phone: string;
     carModel: string;
     carPlate: string;
@@ -47,7 +48,7 @@ export interface Driver {
 }
 
 export interface Request {
-    id: number;
+    id: string;
     protocolo: string;
     dataHoraSolicitacao: string;
     status: 'Em Aberto' | 'Aceito' | 'Em Andamento' | 'Finalizado' | 'Cancelado';
@@ -73,11 +74,11 @@ export interface Request {
     cancellationReason?: string;
 }
 
-export const defaultDrivers: Driver[] = [
+export const defaultDrivers: Omit<Driver, 'id'>[] = [
     {
-        id: 1,
         name: 'João Silva',
         matricula: '12345',
+        email: 'joao.silva@getra.com.br',
         phone: '(81) 99999-1111',
         carModel: 'Toyota Corolla',
         carPlate: 'ABC-1234',
@@ -85,9 +86,9 @@ export const defaultDrivers: Driver[] = [
         status: 'Disponível'
     },
     {
-        id: 2,
         name: 'Maria Santos',
         matricula: '67890',
+        email: 'maria.santos@getra.com.br',
         phone: '(81) 99999-2222',
         carModel: 'Honda Civic',
         carPlate: 'DEF-5678',
@@ -95,9 +96,9 @@ export const defaultDrivers: Driver[] = [
         status: 'Disponível'
     },
      {
-        id: 3,
         name: 'Carlos Pereira',
         matricula: '54321',
+        email: 'carlos.pereira@getra.com.br',
         phone: '(81) 99999-3333',
         carModel: 'Hyundai HB20',
         carPlate: 'GHI-9012',

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useForm } from "react-hook-form";
@@ -26,12 +27,12 @@ export function AdminLogin() {
     resolver: zodResolver(LoginSchema),
     defaultValues: {
       email: "admin@getra.pe.gov.br",
-      password: "admin123",
+      password: "",
     },
   });
 
-  function onSubmit(data: LoginFormValues) {
-    const success = loginAdmin(data.email, data.password);
+  async function onSubmit(data: LoginFormValues) {
+    const success = await loginAdmin(data.email, data.password);
     if (!success) {
       toast({
         variant: "destructive",

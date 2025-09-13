@@ -54,11 +54,11 @@ export function RequestDetailsModal({ request, onClose }: RequestDetailsModalPro
       toast({ variant: "destructive", title: "Selecione um motorista" });
       return;
     }
-    const driver = drivers.find(d => d.id === parseInt(selectedDriverId));
+    const driver = drivers.find(d => d.id === selectedDriverId);
     if (driver) {
-      const updatedRequest = { ...request, status: 'Aceito' as const, assignedDriver: driver };
+      const updatedRequest = { status: 'Aceito' as const, assignedDriver: driver };
       updateRequest(request.id, updatedRequest);
-      updateDriver(driver.id, { ...driver, status: 'Em Demanda' as const });
+      updateDriver(driver.id, { status: 'Em Demanda' as const });
       toast({ title: "Solicitação confirmada e atribuída!" });
 
       const message = `Getra informa: sua solicitação foi confirmada. Protocolo: ${request.protocolo}. Motorista: ${driver.name}, Veículo: ${driver.carModel} (${driver.carPlate}), Contato: ${driver.phone}.`;
@@ -75,10 +75,10 @@ export function RequestDetailsModal({ request, onClose }: RequestDetailsModalPro
         return;
     }
 
-    const updatedRequest: Request = { ...request, status: 'Cancelado' as const, cancellationReason: cancellationReason };
+    const updatedRequest: Partial<Request> = { status: 'Cancelado' as const, cancellationReason: cancellationReason };
     if (request.assignedDriver) {
         const driver = drivers.find(d => d.id === request.assignedDriver?.id);
-        if(driver) updateDriver(driver.id, { ...driver, status: 'Disponível' as const });
+        if(driver) updateDriver(driver.id, { status: 'Disponível' as const });
     }
     updateRequest(request.id, updatedRequest);
     
@@ -151,7 +151,7 @@ export function RequestDetailsModal({ request, onClose }: RequestDetailsModalPro
                 </SelectTrigger>
                 <SelectContent>
                   {availableDrivers.length > 0 ? (
-                    availableDrivers.map(d => <SelectItem key={d.id} value={d.id.toString()}>{d.name} - {d.carModel}</SelectItem>)
+                    availableDrivers.map(d => <SelectItem key={d.id} value={d.id}>{d.name} - {d.carModel}</SelectItem>)
                   ) : (
                     <div className="p-2 text-center text-sm text-muted-foreground">Nenhum motorista disponível</div>
                   )}

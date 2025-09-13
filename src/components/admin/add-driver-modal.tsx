@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useForm } from "react-hook-form";
@@ -14,6 +15,7 @@ import { PlusCircle } from "lucide-react";
 const addDriverSchema = z.object({
   name: z.string().min(1, "Nome é obrigatório"),
   matricula: z.string().min(1, "Matrícula é obrigatória"),
+  email: z.string().email("E-mail inválido"),
   phone: z.string().min(1, "Telefone é obrigatório"),
   carModel: z.string().min(1, "Modelo do carro é obrigatório"),
   carPlate: z.string().min(1, "Placa do carro é obrigatória"),
@@ -36,6 +38,7 @@ export function AddDriverModal({ isOpen, onClose }: AddDriverModalProps) {
     defaultValues: {
       name: "",
       matricula: "",
+      email: "",
       phone: "",
       carModel: "",
       carPlate: "",
@@ -45,9 +48,8 @@ export function AddDriverModal({ isOpen, onClose }: AddDriverModalProps) {
 
   function onSubmit(data: AddDriverFormValues) {
     const newDriver = {
-      id: Date.now(),
       ...data,
-      status: "Disponível",
+      status: "Disponível" as const,
     };
     addDriver(newDriver);
     toast({
@@ -74,6 +76,9 @@ export function AddDriverModal({ isOpen, onClose }: AddDriverModalProps) {
             )} />
             <FormField control={form.control} name="matricula" render={({ field }) => (
               <FormItem><FormLabel>Matrícula</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+            )} />
+            <FormField control={form.control} name="email" render={({ field }) => (
+              <FormItem><FormLabel>Email</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
             )} />
             <FormField control={form.control} name="phone" render={({ field }) => (
               <FormItem><FormLabel>Telefone</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>

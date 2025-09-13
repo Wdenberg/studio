@@ -16,10 +16,10 @@ export function DriverRequests() {
   const { requests, updateRequest, updateDriver } = useData();
   const { user, refreshAuth } = useAuth();
   const { toast } = useToast();
-  const [finishableRequests, setFinishableRequests] = useState<Set<number>>(new Set());
+  const [finishableRequests, setFinishableRequests] = useState<Set<string>>(new Set());
 
   useEffect(() => {
-    const timers = new Map<number, NodeJS.Timeout>();
+    const timers = new Map<string, NodeJS.Timeout>();
 
     requests.forEach(req => {
       if (req.status === 'Em Andamento' && !finishableRequests.has(req.id)) {
@@ -44,32 +44,23 @@ export function DriverRequests() {
     r => r.assignedDriver?.id === user.data.id && r.status !== 'Cancelado'
   ).sort((a, b) => new Date(a.dataInicial).getTime() - new Date(b.dataInicial).getTime());
 
-  const handleAcceptRequest = (requestId: number) => {
-    const request = requests.find(r => r.id === requestId);
-     if (request) {
-      updateRequest(requestId, { ...request, status: 'Aceito' });
-      toast({ title: "Demanda aceita!", description: "Você pode iniciar a viagem agora." });
-      refreshAuth();
-    }
+  const handleAcceptRequest = (requestId: string) => {
+    updateRequest(requestId, { status: 'Aceito' });
+    toast({ title: "Demanda aceita!", description: "Você pode iniciar a viagem agora." });
+    refreshAuth();
   };
 
-  const handleStartRequest = (requestId: number) => {
-    const request = requests.find(r => r.id === requestId);
-    if (request) {
-      updateRequest(requestId, { ...request, status: 'Em Andamento' });
-      toast({ title: "Demanda iniciada!", description: "Boa viagem!" });
-      refreshAuth();
-    }
+  const handleStartRequest = (requestId: string) => {
+    updateRequest(requestId, { status: 'Em Andamento' });
+    toast({ title: "Demanda iniciada!", description: "Boa viagem!" });
+    refreshAuth();
   };
 
-  const handleFinishRequest = (requestId: number) => {
-    const request = requests.find(r => r.id === requestId);
-    if (request) {
-      updateRequest(requestId, { ...request, status: 'Finalizado' });
-      updateDriver(user.data.id, { ...user.data, status: 'Disponível' });
-      refreshAuth();
-      toast({ title: "Demanda finalizada com sucesso!" });
-    }
+  const handleFinishRequest = (requestId: string) => {
+    updateRequest(requestId, { status: 'Finalizado' });
+    updateDriver(user.data.id, { status: 'Disponível' });
+    refreshAuth();
+    toast({ title: "Demanda finalizada com sucesso!" });
   };
 
   const getStatusColor = (status: Request['status']) => {

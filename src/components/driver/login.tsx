@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useForm } from "react-hook-form";
@@ -30,8 +31,8 @@ export function DriverLogin() {
     },
   });
 
-  function onSubmit(data: LoginFormValues) {
-    const success = loginDriver(data.loginId, data.password);
+  async function onSubmit(data: LoginFormValues) {
+    const success = await loginDriver(data.loginId, data.password);
     if (!success) {
       toast({
         variant: "destructive",
@@ -61,7 +62,7 @@ export function DriverLogin() {
                   <FormItem>
                     <FormLabel>Matrícula ou E-mail</FormLabel>
                     <FormControl>
-                      <Input placeholder="12345" {...field} />
+                      <Input placeholder="seunome@email.com" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
