@@ -46,18 +46,32 @@ export function AddDriverModal({ isOpen, onClose }: AddDriverModalProps) {
     },
   });
 
-  function onSubmit(data: AddDriverFormValues) {
-    const newDriver = {
-      ...data,
+  async function onSubmit(data: AddDriverFormValues) {
+    const newDriverData = {
+      name: data.name,
+      matricula: data.matricula,
+      email: data.email,
+      phone: data.phone,
+      carModel: data.carModel,
+      carPlate: data.carPlate,
       status: "Disponível" as const,
     };
-    addDriver(newDriver);
-    toast({
-      title: "Sucesso!",
-      description: "Novo motorista adicionado.",
-    });
-    form.reset();
-    onClose();
+    
+    try {
+      await addDriver(newDriverData, data.password);
+      toast({
+        title: "Sucesso!",
+        description: "Novo motorista adicionado.",
+      });
+      form.reset();
+      onClose();
+    } catch(error: any) {
+       toast({
+        variant: "destructive",
+        title: "Erro ao adicionar motorista",
+        description: error.message || "Não foi possível criar o motorista. Verifique o e-mail e tente novamente.",
+      });
+    }
   }
 
   return (

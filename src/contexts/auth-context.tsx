@@ -28,35 +28,43 @@ const ADMIN_EMAIL = "admin@getra.pe.gov.br";
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const { drivers } = useData();
+  const { drivers, isDataReady } = useData();
+
+  const updateUserFromFirebase = useCallback(async (firebaseUser: FirebaseUser | null) => {
+    if (firebaseUser) {
+      if (firebaseUser.email === ADMIN_EMAIL) {
+        setUser({ type: 'admin', data: { email: firebaseUser.email } });
+      } else {
+        const driver = drivers.find(d => d.email === firebaseUser.email);
+        if (driver) {
+          setUser({ type: 'driver', data: driver });
+        } else {
+          // This might happen if drivers data is not yet loaded
+          console.warn("Driver data not found for authenticated user.");
+        }
+      }
+    } else {
+      setUser(null);
+    }
+    setLoading(false);
+  }, [drivers]);
+
 
   useEffect(() => {
+    if (!isDataReady) return; // Wait for data to be ready
+
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      if (firebaseUser) {
-        // User is signed in, see docs for a list of available properties
-        // https://firebase.google.com/docs/reference/js/firebase.User
-        if (firebaseUser.email === ADMIN_EMAIL) {
-            setUser({ type: 'admin', data: { email: firebaseUser.email } });
-        } else {
-            const driverDoc = await getDoc(doc(db, "drivers", firebaseUser.uid));
-            if (driverDoc.exists()) {
-                setUser({ type: 'driver', data: { id: driverDoc.id, ...driverDoc.data() } as Driver });
-            }
-        }
-      } else {
-        setUser(null);
-      }
-      setLoading(false);
+      await updateUserFromFirebase(firebaseUser);
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [isDataReady, updateUserFromFirebase]);
 
   const loginAdmin = async (email: string, password: string): Promise<boolean> => {
     if (email !== ADMIN_EMAIL) return false;
     try {
-      await signInWithEmailAndPassword(auth, email, password);
-      setUser({ type: 'admin', data: { email } });
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      await updateUserFromFirebase(userCredential.user);
       return true;
     } catch (error) {
       console.error("Admin login failed:", error);
@@ -69,8 +77,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
      if (!driver || !driver.email) return false;
 
     try {
-      await signInWithEmailAndPassword(auth, driver.email, password);
-      setUser({ type: 'driver', data: driver });
+      const userCredential = await signInWithEmailAndPassword(auth, driver.email, password);
+      await updateUserFromFirebase(userCredential.user);
       return true;
     } catch (error) {
       console.error("Driver login failed:", error);
@@ -84,14 +92,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
   
   const refreshAuth = useCallback(async () => {
+    if (!isDataReady) return;
     const firebaseUser = auth.currentUser;
-    if (firebaseUser && user?.type === 'driver') {
-      const driverDoc = await getDoc(doc(db, "drivers", firebaseUser.uid));
-      if (driverDoc.exists()) {
-        setUser({ type: 'driver', data: { id: driverDoc.id, ...driverDoc.data() } as Driver });
-      }
-    }
-  }, [user]);
+    await updateUserFromFirebase(firebaseUser);
+  }, [isDataReady, updateUserFromFirebase]);
 
 
   const value = { user, loading, loginAdmin, loginDriver, logout, refreshAuth };
