@@ -109,7 +109,7 @@ export function RequestForm() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8">
+    <div className="max-w-4xl mx-auto p-2 sm:p-4 lg:p-8">
       <Card className="shadow-lg">
         <CardHeader>
           <CardTitle className="flex items-center gap-3 text-2xl">
@@ -134,7 +134,7 @@ export function RequestForm() {
                 <CardHeader>
                   <CardTitle className="flex items-center text-lg gap-2"><User className="text-primary"/>Informações do Solicitante</CardTitle>
                 </CardHeader>
-                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
                   <FormField control={form.control} name="nomeSolicitante" render={({ field }) => (
                     <FormItem>
                       <FormLabel>Nome do Solicitante *</FormLabel>
@@ -224,7 +224,7 @@ export function RequestForm() {
                 <CardHeader>
                   <CardTitle className="flex items-center text-lg gap-2"><Route className="text-primary"/>Dados da Viagem</CardTitle>
                 </CardHeader>
-                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
                     <FormField control={form.control} name="origem" render={({ field }) => (
                       <FormItem>
                         <FormLabel>Origem da Demanda *</FormLabel>
@@ -286,7 +286,7 @@ export function RequestForm() {
                           <FormItem className="space-y-3">
                             <FormLabel>Viagem de mais de um dia? *</FormLabel>
                             <FormControl>
-                              <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex space-x-4">
+                              <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex flex-col sm:flex-row sm:space-x-4 space-y-2 sm:space-y-0">
                                 <FormItem className="flex items-center space-x-2 space-y-0">
                                   <FormControl><RadioGroupItem value="Bate e volta" /></FormControl>
                                   <FormLabel className="font-normal">Bate e volta</FormLabel>
@@ -306,7 +306,7 @@ export function RequestForm() {
                           <FormItem className="space-y-3">
                             <FormLabel>Haverá parada durante o trajeto? *</FormLabel>
                             <FormControl>
-                              <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex space-x-4">
+                              <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex flex-col sm:flex-row sm:space-x-4 space-y-2 sm:space-y-0">
                                 <FormItem className="flex items-center space-x-2 space-y-0">
                                   <FormControl><RadioGroupItem value="sim" /></FormControl>
                                   <FormLabel className="font-normal">Sim</FormLabel>
@@ -368,5 +368,3 @@ export function RequestForm() {
     </div>
   );
 }
-
-    

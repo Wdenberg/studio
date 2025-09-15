@@ -88,12 +88,12 @@ export function DriversList() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex flex-col md:flex-row justify-between md:items-center gap-4">
+        <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
             <div>
                 <CardTitle className="flex items-center gap-2"><Users />Gerenciar Motoristas</CardTitle>
                 <CardDescription>Adicione, edite e gerencie o status dos motoristas.</CardDescription>
             </div>
-            <Button onClick={() => setIsAddModalOpen(true)} className="w-full md:w-auto">
+            <Button onClick={() => setIsAddModalOpen(true)} className="w-full sm:w-auto">
                 <UserPlus className="mr-2 h-4 w-4" /> Adicionar Motorista
             </Button>
         </div>
@@ -103,32 +103,32 @@ export function DriversList() {
                 placeholder="Filtrar por nome..." 
                 value={nameFilter} 
                 onChange={e => setNameFilter(e.target.value)} 
-                className="pl-10 w-full md:w-1/3" 
+                className="pl-10 w-full md:w-1/2 lg:w-1/3" 
             />
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
         {filteredDrivers.length > 0 ? filteredDrivers.map((driver) => (
           <Card key={driver.id}>
-            <CardContent className="p-4 flex flex-col md:flex-row justify-between items-start md:items-center">
-              <div className="flex-1 mb-4 md:mb-0">
-                <div className="flex items-center gap-3 mb-2">
+            <CardContent className="p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+              <div className="flex-1">
+                <div className="flex flex-wrap items-center gap-3 mb-2">
                     <h4 className="font-semibold">{driver.name}</h4>
                     <Badge variant={getStatusVariant(driver.status)}>{driver.status}</Badge>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-sm text-muted-foreground">
                   <p><strong>Matrícula:</strong> {driver.matricula}</p>
                   <p><strong>Telefone:</strong> {driver.phone}</p>
-                  <p><strong>Veículo:</strong> {getVehicleInfo(driver.vehicleId)}</p>
+                  <p className="sm:col-span-2"><strong>Veículo:</strong> {getVehicleInfo(driver.vehicleId)}</p>
                 </div>
               </div>
-              <div className="flex gap-2 flex-wrap">
-                <Button variant="secondary" onClick={() => setEditingDriver(driver)}>
+              <div className="flex gap-2 flex-wrap w-full md:w-auto">
+                <Button variant="secondary" onClick={() => setEditingDriver(driver)} className="flex-grow md:flex-grow-0">
                   <Edit className="mr-2 h-4 w-4" /> Editar
                 </Button>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="outline">
+                    <Button variant="outline" className="flex-grow md:flex-grow-0">
                       Status <ChevronDown className="ml-2 h-4 w-4" />
                     </Button>
                   </DropdownMenuTrigger>
@@ -146,7 +146,7 @@ export function DriversList() {
                 </DropdownMenu>
                  <AlertDialog>
                   <AlertDialogTrigger asChild>
-                    <Button variant="destructive">
+                    <Button variant="destructive" className="flex-grow md:flex-grow-0">
                       <Trash2 className="mr-2 h-4 w-4" /> Excluir
                     </Button>
                   </AlertDialogTrigger>

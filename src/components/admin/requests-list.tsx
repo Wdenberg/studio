@@ -114,15 +114,15 @@ export function RequestsList() {
         </Button>
       </CardHeader>
       <CardContent>
-         <div className="flex flex-col md:flex-row items-center gap-4 p-4 mb-6 border rounded-lg bg-muted/50">
-           <h3 className="text-md font-semibold flex items-center gap-2"><Filter size={16}/>Filtros</h3>
-            <div className="relative w-full md:w-auto flex-1">
+         <div className="flex flex-col sm:flex-row items-center flex-wrap gap-2 p-4 mb-6 border rounded-lg bg-muted/50">
+           <h3 className="text-md font-semibold flex items-center gap-2 w-full sm:w-auto mb-2 sm:mb-0"><Filter size={16}/>Filtros</h3>
+            <div className="relative w-full sm:w-auto flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input placeholder="Buscar por protocolo..." value={filter} onChange={e => setFilter(e.target.value)} className="pl-10" />
             </div>
             <Popover>
                 <PopoverTrigger asChild>
-                    <Button variant={"outline"} className="w-full md:w-auto justify-start text-left font-normal flex-1">
+                    <Button variant={"outline"} className="w-full sm:w-auto justify-start text-left font-normal flex-1">
                         <CalendarIcon className="mr-2 h-4 w-4" />
                         {date ? format(date, "dd/MM/yyyy") : <span>Filtrar por data</span>}
                     </Button>
@@ -131,7 +131,7 @@ export function RequestsList() {
                     <Calendar mode="single" selected={date} onSelect={setDate} initialFocus />
                 </PopoverContent>
             </Popover>
-            <Button variant="ghost" onClick={clearFilters} className="text-muted-foreground">
+            <Button variant="ghost" onClick={clearFilters} className="text-muted-foreground w-full sm:w-auto">
                 <X className="mr-2 h-4 w-4"/> Limpar
             </Button>
         </div>
@@ -139,11 +139,11 @@ export function RequestsList() {
         <div className="space-y-4">
             {filteredRequests.length > 0 ? filteredRequests.map((request) => (
             <Card key={request.id} className="hover:bg-muted/50 transition-colors">
-                <CardContent className="p-4 flex flex-col md:flex-row justify-between items-start md:items-center">
-                <div className="flex-1 mb-4 md:mb-0">
-                    <div className="flex items-center gap-3 mb-2">
+                <CardContent className="p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div className="flex-1">
+                    <div className="flex flex-wrap items-center gap-3 mb-2">
                         <h4 className="font-semibold">Protocolo: {request.protocolo}</h4>
-                        <Badge className={getStatusColor(request.status)}>{request.status}</Badge>
+                        <Badge className={`${getStatusColor(request.status)} shrink-0`}>{request.status}</Badge>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-1 text-sm text-muted-foreground">
                     <p><strong>Solicitante:</strong> {request.nomeSolicitante}</p>
@@ -154,7 +154,7 @@ export function RequestsList() {
                     <p><strong>Motorista:</strong> {request.assignedDriver?.name || 'N/A'}</p>
                     </div>
                 </div>
-                <Button variant="default" size="sm" onClick={() => setSelectedRequest(request)}>
+                <Button variant="default" size="sm" onClick={() => setSelectedRequest(request)} className="w-full md:w-auto">
                     <Eye className="mr-2 h-4 w-4" /> Verificar
                 </Button>
                 </CardContent>
@@ -207,4 +207,3 @@ export function RequestsList() {
     </div>
   );
 }
-

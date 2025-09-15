@@ -10,6 +10,7 @@ import { VehiclesList } from "@/components/admin/vehicles-list";
 import { HistoryList } from "@/components/admin/history-list";
 import { ClipboardList, Users, Car, Gauge, History } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
+import { ScrollArea, ScrollBar } from "../ui/scroll-area";
 
 export function AdminPanel() {
   const { user } = useAuth();
@@ -19,7 +20,7 @@ export function AdminPanel() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+    <div className="max-w-7xl mx-auto p-2 sm:p-4 lg:p-8">
       <Card className="shadow-lg">
         <CardHeader>
           <CardTitle className="flex items-center gap-3 text-2xl">
@@ -29,12 +30,15 @@ export function AdminPanel() {
         </CardHeader>
         <CardContent>
           <Tabs defaultValue="requests" className="w-full">
-            <TabsList className="grid w-full grid-cols-4">
-              <TabsTrigger value="requests"><ClipboardList className="mr-2 h-4 w-4" />Solicitações</TabsTrigger>
-              <TabsTrigger value="drivers"><Users className="mr-2 h-4 w-4" />Motoristas</TabsTrigger>
-              <TabsTrigger value="vehicles"><Car className="mr-2 h-4 w-4" />Veículos</TabsTrigger>
-              <TabsTrigger value="history"><History className="mr-2 h-4 w-4" />Histórico</TabsTrigger>
-            </TabsList>
+            <ScrollArea className="w-full whitespace-nowrap">
+              <TabsList className="grid w-full grid-cols-4 min-w-[500px]">
+                <TabsTrigger value="requests"><ClipboardList className="mr-2 h-4 w-4" />Solicitações</TabsTrigger>
+                <TabsTrigger value="drivers"><Users className="mr-2 h-4 w-4" />Motoristas</TabsTrigger>
+                <TabsTrigger value="vehicles"><Car className="mr-2 h-4 w-4" />Veículos</TabsTrigger>
+                <TabsTrigger value="history"><History className="mr-2 h-4 w-4" />Histórico</TabsTrigger>
+              </TabsList>
+              <ScrollBar orientation="horizontal" />
+            </ScrollArea>
             <TabsContent value="requests" className="mt-4">
               <RequestsList />
             </TabsContent>

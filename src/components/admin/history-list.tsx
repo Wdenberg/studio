@@ -109,9 +109,9 @@ export function HistoryList() {
       </CardHeader>
       <CardContent>
         {/* Filter Section */}
-        <div className="flex flex-wrap items-center gap-4 p-4 mb-6 border rounded-lg bg-muted/50">
-           <h3 className="text-md font-semibold flex items-center gap-2"><Filter size={16}/>Filtros</h3>
-           <div className="flex-1 min-w-[200px]">
+        <div className="flex flex-col sm:flex-row flex-wrap items-center gap-2 p-4 mb-6 border rounded-lg bg-muted/50">
+           <h3 className="text-md font-semibold flex items-center gap-2 w-full sm:w-auto mb-2 sm:mb-0"><Filter size={16}/>Filtros</h3>
+           <div className="w-full sm:flex-1 sm:min-w-[200px]">
                 <Select value={selectedDriverId} onValueChange={setSelectedDriverId}>
                     <SelectTrigger>
                         <SelectValue placeholder="Filtrar por motorista" />
@@ -125,7 +125,7 @@ export function HistoryList() {
                 </Select>
             </div>
 
-            <div className="flex-1 min-w-[280px]">
+            <div className="w-full sm:flex-1 sm:min-w-[280px]">
                 <Popover>
                     <PopoverTrigger asChild>
                     <Button
@@ -159,7 +159,7 @@ export function HistoryList() {
                     </PopoverContent>
                 </Popover>
             </div>
-            <Button variant="ghost" onClick={clearFilters} className="text-muted-foreground">
+            <Button variant="ghost" onClick={clearFilters} className="text-muted-foreground w-full sm:w-auto">
                 <X className="mr-2 h-4 w-4"/> Limpar
             </Button>
         </div>
