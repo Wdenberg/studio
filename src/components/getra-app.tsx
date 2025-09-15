@@ -2,8 +2,14 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { Bus, Moon, Sun, LogIn, PlusCircle, Settings, Car, LogOut, Search } from 'lucide-react';
+import { Bus, Moon, Sun, LogIn, PlusCircle, Settings, Car, LogOut, Search, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { useAuth } from '@/contexts/auth-context';
 import { RequestForm } from '@/components/request/request-form';
 import { AdminPanel } from '@/components/admin/admin-panel';
@@ -85,29 +91,20 @@ export function GetraApp() {
   if (!isClient) {
     return null; // Or a loading spinner
   }
-  
-  const handleLoginClick = () => {
-    if (user) {
-        logout();
-    } else {
-        // Show Admin login by default when login is clicked
-        setActiveSection('admin');
-    }
-  }
 
   return (
     <div className="min-h-screen bg-background">
       <header className="bg-card shadow-md sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-          <div className="flex flex-col gap-4">
-            {/* Top row: Logo and App Name */}
-            <div className="flex justify-between items-center">
+          <div className="flex justify-between items-center">
+            {/* Left side: Logo and Title */}
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
               <Image 
                 src="https://www.pe.gov.br/assets/img/logo/logo-pe.png" 
                 alt="Logo do Governo de Pernambuco - Estado de Mudança"
                 width={160}
                 height={70}
-                className="h-10 w-auto sm:h-12"
+                className="h-10 w-auto"
                 priority
               />
               <div className="flex items-center space-x-2 sm:space-x-3">
@@ -115,18 +112,40 @@ export function GetraApp() {
                     <Bus className="h-5 w-5 sm:h-6 sm:w-6" />
                 </div>
                 <h1 className="text-base sm:text-xl md:text-2xl font-bold text-foreground">
-                    Getra
+                    Getra - Transport Management
                 </h1>
               </div>
             </div>
-            
-            {/* Bottom row: Theme and Login/Logout */}
-            <div className="flex items-center justify-between">
+
+            {/* Right side: Theme and Login/Logout */}
+            <div className="flex items-center gap-1 sm:gap-2">
               <ThemeToggle />
-              <Button onClick={handleLoginClick} size="sm">
-                  {user ? <LogOut className="mr-2 h-4 w-4"/> : <LogIn className="mr-2 h-4 w-4"/>}
-                  {user ? 'Sair' : 'Login'}
-              </Button>
+              {user ? (
+                <Button onClick={logout} size="sm">
+                  <LogOut className="mr-2 h-4 w-4"/>
+                  Sair
+                </Button>
+              ) : (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button size="sm">
+                      <LogIn className="mr-2 h-4 w-4" />
+                      Login
+                      <ChevronDown className="ml-1 h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={() => setActiveSection('admin')}>
+                        <Settings className="mr-2 h-4 w-4"/>
+                        <span>Login Admin</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setActiveSection('driver')}>
+                        <Car className="mr-2 h-4 w-4"/>
+                        <span>Login Motorista</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
             </div>
           </div>
         </div>
@@ -157,20 +176,6 @@ export function GetraApp() {
                         <Car size={18} />
                         <span>Escala Motorista</span>
                     </button>
-                  )}
-
-                  {/* Fallback for when not logged in, but section is active */}
-                   {!user && activeSection === 'admin' && (
-                     <button onClick={() => setActiveSection('admin')} className={navItemClasses('admin')}>
-                        <Settings size={18} />
-                        <span>Painel Admin</span>
-                      </button>
-                  )}
-                   {!user && activeSection === 'driver' && (
-                     <button onClick={() => setActiveSection('driver')} className={navItemClasses('driver')}>
-                        <Car size={18} />
-                        <span>Escala Motorista</span>
-                      </button>
                   )}
               </div>
               <ScrollBar orientation="horizontal" className="h-1.5"/>
