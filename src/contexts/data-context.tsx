@@ -2,7 +2,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { collection, getDocs, addDoc, updateDoc, doc, onSnapshot, query, writeBatch } from "firebase/firestore";
+import { collection, getDocs, addDoc, updateDoc, doc, onSnapshot, query, writeBatch, setDoc } from "firebase/firestore";
 import { db, auth } from '@/lib/firebase';
 import type { Request, Driver } from '@/lib/data';
 import { defaultDrivers } from '@/lib/data';
@@ -28,42 +28,46 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     const fetchInitialData = async () => {
         try {
-            // Setup Firestore listeners
             const requestsQuery = query(collection(db, "requests"));
-            const driversQuery = query(collection(db, "drivers"));
-
             const unsubRequests = onSnapshot(requestsQuery, (snapshot) => {
                 const requestsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as unknown as Request));
                 setRequests(requestsData);
             });
 
+            const driversQuery = query(collection(db, "drivers"));
             const unsubDrivers = onSnapshot(driversQuery, async (snapshot) => {
-                let driversData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as unknown as Driver));
                 if (snapshot.empty) {
                     console.log("No drivers found, seeding default drivers...");
                     const batch = writeBatch(db);
                     const seededDrivers: Driver[] = [];
                     for (const driver of defaultDrivers) {
                         const { password, ...driverData } = driver;
-                        const docRef = doc(collection(db, "drivers"));
-                        batch.set(docRef, driverData);
-                        seededDrivers.push({ id: docRef.id, ...driverData } as Driver);
                         
-                        // Also create auth user for default drivers
+                        let authUser;
                         if (driver.email && password) {
                             try {
-                                await createUserWithEmailAndPassword(auth, driver.email, password);
+                                const userCredential = await createUserWithEmailAndPassword(auth, driver.email, password);
+                                authUser = userCredential.user;
                             } catch (error: any) {
-                                // Ignore if user already exists, useful for hot-reloading environments
                                 if (error.code !== 'auth/email-already-in-use') {
                                     console.error(`Failed to create auth user for ${driver.email}:`, error);
+                                    continue; // Skip this driver if auth creation fails
                                 }
                             }
                         }
+                        
+                        // Use auth UID as doc ID if available, otherwise generate one
+                        const docId = authUser ? authUser.uid : doc(collection(db, "drivers")).id;
+                        const driverDocRef = doc(db, "drivers", docId);
+                        
+                        const newDriver: Omit<Driver, 'id'> = driverData;
+                        batch.set(driverDocRef, newDriver);
+                        seededDrivers.push({ id: docId, ...newDriver });
                     }
                     await batch.commit();
                     setDrivers(seededDrivers);
                 } else {
+                    const driversData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as unknown as Driver));
                     setDrivers(driversData);
                 }
             });
@@ -75,7 +79,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
             };
         } catch (error) {
             console.error("Failed to fetch initial data from Firestore:", error);
-            setIsDataReady(true);
+            setIsDataReady(true); // Still set to ready to allow app to render
         }
     };
 
@@ -109,13 +113,17 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const addDriver = async (driver: Omit<Driver, 'id' | 'password'>, password: string) => {
     if (!driver.email) throw new Error("Email is required to create a driver.");
 
-    // Create Firebase Auth user first
-    const userCredential = await createUserWithEmailAndPassword(auth, driver.email, password);
-    const authUser = userCredential.user;
-
-    // Then, save driver data to Firestore with the auth UID as the document ID
-    const driverDocRef = doc(db, "drivers", authUser.uid);
-    await addDoc(collection(db, "drivers"), driver);
+    try {
+        const userCredential = await createUserWithEmailAndPassword(auth, driver.email, password);
+        const authUser = userCredential.user;
+        const driverDocRef = doc(db, "drivers", authUser.uid);
+        await setDoc(driverDocRef, driver);
+    } catch (error: any) {
+         if (error.code === 'auth/email-already-in-use') {
+            throw new Error("Este e-mail já está em uso por outro motorista.");
+        }
+        throw new Error("Falha ao criar o usuário de autenticação.");
+    }
   };
 
   const updateDriver = async (id: string, updatedDriver: Partial<Driver>) => {

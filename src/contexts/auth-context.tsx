@@ -31,16 +31,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const { drivers, isDataReady } = useData();
 
   const updateUserFromFirebase = useCallback(async (firebaseUser: FirebaseUser | null) => {
+    setLoading(true);
     if (firebaseUser) {
       if (firebaseUser.email === ADMIN_EMAIL) {
         setUser({ type: 'admin', data: { email: firebaseUser.email } });
       } else {
-        const driver = drivers.find(d => d.email === firebaseUser.email);
-        if (driver) {
-          setUser({ type: 'driver', data: driver });
+        const driverDocRef = doc(db, "drivers", firebaseUser.uid);
+        const driverSnap = await getDoc(driverDocRef);
+
+        if (driverSnap.exists()) {
+          const driverData = driverSnap.data() as Omit<Driver, 'id'>;
+          setUser({ type: 'driver', data: { id: driverSnap.id, ...driverData } });
         } else {
-          // This might happen if drivers data is not yet loaded
-          console.warn("Driver data not found for authenticated user.");
+          const driverByEmail = drivers.find(d => d.email === firebaseUser.email);
+          if (driverByEmail) {
+            setUser({ type: 'driver', data: driverByEmail });
+          } else {
+            console.warn("Driver data not found for authenticated user.");
+            setUser(null);
+          }
         }
       }
     } else {
@@ -51,7 +60,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
 
   useEffect(() => {
-    if (!isDataReady) return; // Wait for data to be ready
+    if (!isDataReady) return; 
 
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       await updateUserFromFirebase(firebaseUser);
@@ -63,8 +72,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const loginAdmin = async (email: string, password: string): Promise<boolean> => {
     if (email !== ADMIN_EMAIL) return false;
     try {
-      const userCredential = await signInWithEmailAndPassword(auth, email, password);
-      await updateUserFromFirebase(userCredential.user);
+      await signInWithEmailAndPassword(auth, email, password);
+      // onAuthStateChanged will handle setting the user
       return true;
     } catch (error) {
       console.error("Admin login failed:", error);
@@ -73,12 +82,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const loginDriver = async (loginId: string, password: string): Promise<boolean> => {
+     if (!isDataReady) return false;
      const driver = drivers.find(d => d.matricula === loginId || d.email === loginId);
      if (!driver || !driver.email) return false;
 
     try {
-      const userCredential = await signInWithEmailAndPassword(auth, driver.email, password);
-      await updateUserFromFirebase(userCredential.user);
+      await signInWithEmailAndPassword(auth, driver.email, password);
+      // onAuthStateChanged will handle setting the user
       return true;
     } catch (error) {
       console.error("Driver login failed:", error);
@@ -92,10 +102,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
   
   const refreshAuth = useCallback(async () => {
-    if (!isDataReady) return;
+    if (!isDataReady || !auth.currentUser) return;
     const firebaseUser = auth.currentUser;
-    await updateUserFromFirebase(firebaseUser);
-  }, [isDataReady, updateUserFromFirebase]);
+
+    const driverDocRef = doc(db, "drivers", firebaseUser.uid);
+    const driverSnap = await getDoc(driverDocRef);
+    if(driverSnap.exists()){
+      const driverData = driverSnap.data() as Omit<Driver, 'id'>;
+      setUser({ type: 'driver', data: { id: driverSnap.id, ...driverData } });
+    }
+
+  }, [isDataReady]);
 
 
   const value = { user, loading, loginAdmin, loginDriver, logout, refreshAuth };
