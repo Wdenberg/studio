@@ -26,24 +26,20 @@ interface DataContextType {
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
 
-// One-time function to create a user if they don't exist.
-const createUserOnce = async (email: string, password: string): Promise<void> => {
+// One-time function to create a user only if they don't exist.
+const createUserOnce = async (email: string, password: string) => {
     try {
-        // Try to sign in first to see if the user exists.
-        await signInWithEmailAndPassword(auth, email, password);
+        // This is a simplified check. A more robust solution would involve a backend.
+        // We try to create the user, and if they already exist, we just catch the error and ignore it.
+        await createUserWithEmailAndPassword(auth, email, password);
+        console.log(`Successfully created auth user: ${email}`);
     } catch (error: any) {
-        // If user not found, create them. Otherwise, re-throw the error.
-        if (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
-            try {
-                await createUserWithEmailAndPassword(auth, email, password);
-                console.log(`Successfully created user: ${email}`);
-            } catch (creationError) {
-                console.error(`Failed to create user ${email}:`, creationError);
-            }
-        } else if (error.code !== 'auth/wrong-password') {
-            // We can ignore wrong-password errors as it means the user exists.
-            // Log other errors for debugging.
-            console.error(`Error checking user ${email}:`, error);
+        if (error.code === 'auth/email-already-in-use') {
+            // User already exists, which is fine for this setup function.
+            console.log(`Auth user ${email} already exists.`);
+        } else {
+            // For other errors, we should log them.
+            console.error(`Error during initial user creation for ${email}:`, error);
         }
     }
 };
@@ -57,7 +53,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     const initializeDataAndUsers = async () => {
         try {
-            // Ensure admin user exists in Auth
+            // Ensure admin user exists in Auth. This is safe to run multiple times.
             await createUserOnce("admin@getra.pe.gov.br", "admin123");
 
             // Setup Firestore listeners
@@ -67,24 +63,26 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
             });
 
             const unsubDrivers = onSnapshot(collection(db, "drivers"), async (snapshot) => {
+                const driversData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as unknown as Driver));
+                setDrivers(driversData);
+
                 if (snapshot.empty) {
-                    console.log("No drivers found, seeding default drivers...");
+                     console.log("No drivers found, seeding default drivers...");
                     for (const driver of defaultDrivers) {
                         const { password, email, ...driverData } = driver;
-                        if (email && password) {
-                            await createUserOnce(email, password);
-                            // After creating auth user, sign in to get UID, then create firestore doc
+                         if (email && password) {
                             try {
-                                const userCredential = await signInWithEmailAndPassword(auth, email, password);
+                                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
                                 const authUser = userCredential.user;
                                 const driverDocRef = doc(db, "drivers", authUser.uid);
                                 await setDoc(driverDocRef, { email, ...driverData });
-                            } catch(e) { console.error(e) }
+                            } catch (error: any) {
+                                if (error.code !== 'auth/email-already-in-use') {
+                                    console.error(`Failed to create default driver ${email}:`, error);
+                                }
+                            }
                         }
                     }
-                } else {
-                    const driversData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as unknown as Driver));
-                    setDrivers(driversData);
                 }
             });
 
@@ -149,7 +147,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       await deleteDoc(requestDoc);
   }
 
-  const addDriver = async (driver: Omit<Driver, 'id' | 'password'>, password: string) => {
+  const addDriver = async (driver: Omit<Driver, 'id'>, password: string) => {
     if (!driver.email) throw new Error("Email é obrigatório para criar um motorista.");
 
     try {
@@ -170,6 +168,9 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const driverDocRef = doc(db, "drivers", id);
     
     const driverDoc = await getDoc(driverDocRef);
+    if (!driverDoc.exists()) {
+        throw new Error("Motorista não encontrado.");
+    }
     const originalDriverData = driverDoc.data() as Driver;
 
     await updateDoc(driverDocRef, updatedDriverData);
