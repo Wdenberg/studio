@@ -20,7 +20,7 @@ const editDriverSchema = z.object({
   matricula: z.string().min(1, "Matrícula é obrigatória"),
   email: z.string().email("E-mail inválido"),
   phone: z.string().min(1, "Telefone é obrigatório"),
-  vehicleId: z.string().optional(),
+  vehicleId: z.string().optional().nullable(),
   password: z.string().min(6, "A nova senha deve ter no mínimo 6 caracteres").optional().or(z.literal('')),
 });
 
@@ -47,7 +47,7 @@ export function EditDriverModal({ isOpen, onClose, driver }: EditDriverModalProp
         matricula: driver.matricula,
         email: driver.email || "",
         phone: driver.phone,
-        vehicleId: driver.vehicleId || "",
+        vehicleId: driver.vehicleId || null,
         password: "",
       });
     }
@@ -112,14 +112,13 @@ export function EditDriverModal({ isOpen, onClose, driver }: EditDriverModalProp
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Veículo</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value || ""}>
+                  <Select onValueChange={field.onChange} value={field.value || ""} >
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Atribuir um veículo" />
+                        <SelectValue placeholder="Nenhum" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="">Nenhum</SelectItem>
                       {availableVehicles.map(v => (
                         <SelectItem key={v.id} value={v.id}>
                           {v.model} ({v.plate})
@@ -149,3 +148,4 @@ export function EditDriverModal({ isOpen, onClose, driver }: EditDriverModalProp
     </Dialog>
   );
 }
+

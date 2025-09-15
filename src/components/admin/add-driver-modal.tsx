@@ -110,7 +110,6 @@ export function AddDriverModal({ isOpen, onClose }: AddDriverModalProps) {
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="">Nenhum</SelectItem>
                       {availableVehicles.map(v => (
                         <SelectItem key={v.id} value={v.id}>
                           {v.model} ({v.plate})

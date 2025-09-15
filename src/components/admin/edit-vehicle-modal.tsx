@@ -19,7 +19,7 @@ const editVehicleSchema = z.object({
   model: z.string().min(1, "Modelo é obrigatório"),
   plate: z.string().min(1, "Placa é obrigatória"),
   status: z.enum(['Disponível', 'Em Uso', 'Em Manutenção']),
-  driverId: z.string().optional(),
+  driverId: z.string().optional().nullable(),
 });
 
 type EditVehicleFormValues = z.infer<typeof editVehicleSchema>;
@@ -44,7 +44,7 @@ export function EditVehicleModal({ isOpen, onClose, vehicle }: EditVehicleModalP
         model: vehicle.model,
         plate: vehicle.plate,
         status: vehicle.status,
-        driverId: vehicle.driverId || "",
+        driverId: vehicle.driverId || null,
       });
     }
   }, [vehicle, form, isOpen]);
@@ -133,7 +133,6 @@ export function EditVehicleModal({ isOpen, onClose, vehicle }: EditVehicleModalP
                   <Select onValueChange={field.onChange} value={field.value || ""} disabled={form.watch('status') !== 'Disponível' && form.watch('status') !== 'Em Uso'}>
                     <FormControl><SelectTrigger><SelectValue placeholder="Nenhum" /></SelectTrigger></FormControl>
                     <SelectContent>
-                      <SelectItem value="">Nenhum</SelectItem>
                       {availableDrivers.map(d => (
                         <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
                       ))}
