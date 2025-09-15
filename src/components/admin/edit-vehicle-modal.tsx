@@ -24,8 +24,8 @@ const editVehicleSchema = z.object({
     if (data.status === 'Disponível' && data.driverId) {
         ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            path: ['status'],
-            message: "Veículo não pode estar 'Disponível' e ter um motorista atribuído.",
+            path: ['driverId'],
+            message: "Veículo 'Disponível' não pode ter um motorista. Remova a atribuição.",
         });
     }
      if (data.status === 'Em Uso' && !data.driverId) {
@@ -108,6 +108,7 @@ export function EditVehicleModal({ isOpen, onClose, vehicle }: EditVehicleModalP
   }
 
   const availableDrivers = useMemo(() => 
+    // Only show drivers who are unassigned, or the driver currently assigned to THIS vehicle
     drivers.filter(d => !d.vehicleId || d.vehicleId === vehicle.id),
     [drivers, vehicle]
   );
@@ -153,7 +154,7 @@ export function EditVehicleModal({ isOpen, onClose, vehicle }: EditVehicleModalP
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Motorista Atribuído</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value || ""} disabled={form.watch('status') !== 'Em Uso'}>
+                  <Select onValueChange={(value) => field.onChange(value || null)} value={field.value || ""} disabled={form.watch('status') !== 'Em Uso'}>
                     <FormControl><SelectTrigger><SelectValue placeholder="Nenhum" /></SelectTrigger></FormControl>
                     <SelectContent>
                        <SelectItem value="">Nenhum</SelectItem>
