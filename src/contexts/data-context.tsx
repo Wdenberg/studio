@@ -150,11 +150,22 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const addDriver = async (driver: Omit<Driver, 'id'>, password: string) => {
     if (!driver.email) throw new Error("Email é obrigatório para criar um motorista.");
 
+    const batch = writeBatch(db);
+
     try {
         const userCredential = await createUserWithEmailAndPassword(auth, driver.email, password);
         const authUser = userCredential.user;
         const driverDocRef = doc(db, "drivers", authUser.uid);
-        await setDoc(driverDocRef, driver);
+        
+        batch.set(driverDocRef, driver);
+
+        if (driver.vehicleId) {
+            const vehicleDocRef = doc(db, "vehicles", driver.vehicleId);
+            batch.update(vehicleDocRef, { status: "Em Uso", driverId: authUser.uid });
+        }
+        
+        await batch.commit();
+
     } catch (error: any) {
          if (error.code === 'auth/email-already-in-use') {
             throw new Error("Este e-mail já está em uso por outro motorista.");
@@ -166,14 +177,29 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const updateDriver = async (id: string, updatedDriverData: Partial<Driver>, newPassword?: string) => {
     const driverDocRef = doc(db, "drivers", id);
-    
     const driverDoc = await getDoc(driverDocRef);
-    if (!driverDoc.exists()) {
-        throw new Error("Motorista não encontrado.");
-    }
+    if (!driverDoc.exists()) throw new Error("Motorista não encontrado.");
+    
     const originalDriverData = driverDoc.data() as Driver;
+    const batch = writeBatch(db);
 
-    await updateDoc(driverDocRef, updatedDriverData);
+    batch.update(driverDocRef, updatedDriverData);
+
+    const oldVehicleId = originalDriverData.vehicleId;
+    const newVehicleId = updatedDriverData.vehicleId;
+
+    if (oldVehicleId !== newVehicleId) {
+      if (oldVehicleId) {
+        const oldVehicleRef = doc(db, "vehicles", oldVehicleId);
+        batch.update(oldVehicleRef, { driverId: null, status: 'Disponível' });
+      }
+      if (newVehicleId) {
+        const newVehicleRef = doc(db, "vehicles", newVehicleId);
+        batch.update(newVehicleRef, { driverId: id, status: 'Em Uso' });
+      }
+    }
+    
+    await batch.commit();
 
 
     // This is a complex operation on the client and is NOT recommended for production.

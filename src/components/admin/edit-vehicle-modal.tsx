@@ -1,14 +1,14 @@
 
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useData } from "@/contexts/data-context";
 import { useToast } from "@/hooks/use-toast";
@@ -20,6 +20,21 @@ const editVehicleSchema = z.object({
   plate: z.string().min(1, "Placa é obrigatória"),
   status: z.enum(['Disponível', 'Em Uso', 'Em Manutenção']),
   driverId: z.string().optional().nullable(),
+}).superRefine((data, ctx) => {
+    if (data.status === 'Disponível' && data.driverId) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['status'],
+            message: "Veículo não pode estar 'Disponível' e ter um motorista atribuído.",
+        });
+    }
+     if (data.status === 'Em Uso' && !data.driverId) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['driverId'],
+            message: "Veículo 'Em Uso' deve ter um motorista atribuído.",
+        });
+    }
 });
 
 type EditVehicleFormValues = z.infer<typeof editVehicleSchema>;
@@ -37,6 +52,8 @@ export function EditVehicleModal({ isOpen, onClose, vehicle }: EditVehicleModalP
   const form = useForm<EditVehicleFormValues>({
     resolver: zodResolver(editVehicleSchema),
   });
+  
+  const currentDriverId = form.watch('driverId');
 
   useEffect(() => {
     if (vehicle) {
@@ -48,19 +65,22 @@ export function EditVehicleModal({ isOpen, onClose, vehicle }: EditVehicleModalP
       });
     }
   }, [vehicle, form, isOpen]);
+  
+  // When status changes, adjust driverId if necessary
+  useEffect(() => {
+    const status = form.watch('status');
+    if (status !== 'Em Uso') {
+      form.setValue('driverId', null);
+    }
+  }, [form.watch('status'), form]);
+
 
   async function onSubmit(data: EditVehicleFormValues) {
     try {
-      const updatedVehicle: Partial<Vehicle> = {
-        ...data,
-        driverId: data.driverId || null,
-        // If status is not 'Em Uso', it cannot have a driver
-        ...(data.status !== 'Em Uso' && { driverId: null }),
-      };
+      const updatedVehicle: Partial<Vehicle> = { ...data };
 
       await updateVehicle(vehicle.id, updatedVehicle);
 
-      // If driver assignment changed, update drivers accordingly
       const oldDriverId = vehicle.driverId;
       const newDriverId = updatedVehicle.driverId;
 
@@ -87,7 +107,10 @@ export function EditVehicleModal({ isOpen, onClose, vehicle }: EditVehicleModalP
     }
   }
 
-  const availableDrivers = drivers.filter(d => !d.vehicleId || d.vehicleId === vehicle.id);
+  const availableDrivers = useMemo(() => 
+    drivers.filter(d => !d.vehicleId || d.vehicleId === vehicle.id),
+    [drivers, vehicle]
+  );
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -130,14 +153,18 @@ export function EditVehicleModal({ isOpen, onClose, vehicle }: EditVehicleModalP
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Motorista Atribuído</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value || ""} disabled={form.watch('status') !== 'Disponível' && form.watch('status') !== 'Em Uso'}>
+                  <Select onValueChange={field.onChange} value={field.value || ""} disabled={form.watch('status') !== 'Em Uso'}>
                     <FormControl><SelectTrigger><SelectValue placeholder="Nenhum" /></SelectTrigger></FormControl>
                     <SelectContent>
+                       <SelectItem value="">Nenhum</SelectItem>
                       {availableDrivers.map(d => (
                         <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
+                  {form.watch('status') !== 'Em Uso' && (
+                    <FormDescription>Atribuição de motorista só é permitida para veículos 'Em Uso'.</FormDescription>
+                  )}
                   <FormMessage />
                 </FormItem>
               )}
@@ -152,3 +179,5 @@ export function EditVehicleModal({ isOpen, onClose, vehicle }: EditVehicleModalP
     </Dialog>
   );
 }
+
+    
