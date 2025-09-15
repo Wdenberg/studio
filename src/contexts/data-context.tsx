@@ -26,6 +26,26 @@ interface DataContextType {
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
 
+// One-time function to create a user if they don't exist.
+const createUserOnce = async (email: string, password: string): Promise<void> => {
+    try {
+        // Try to sign in first to see if the user exists.
+        await signInWithEmailAndPassword(auth, email, password);
+    } catch (error: any) {
+        // If user not found, create them. Otherwise, re-throw the error.
+        if (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
+            try {
+                await createUserWithEmailAndPassword(auth, email, password);
+                console.log(`Successfully created user: ${email}`);
+            } catch (creationError) {
+                console.error(`Failed to create user ${email}:`, creationError);
+            }
+        } else if (error.code !== 'auth/wrong-password') {
+            console.error(`Error checking user ${email}:`, error);
+        }
+    }
+};
+
 export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [requests, setRequests] = useState<Request[]>([]);
   const [drivers, setDrivers] = useState<Driver[]>([]);
@@ -33,37 +53,48 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isDataReady, setIsDataReady] = useState(false);
 
   useEffect(() => {
-    const fetchInitialData = async () => {
+    const initializeDataAndUsers = async () => {
         try {
-            const requestsQuery = query(collection(db, "requests"));
-            const unsubRequests = onSnapshot(requestsQuery, (snapshot) => {
+            // Ensure admin user exists in Auth
+            await createUserOnce("admin@getra.pe.gov.br", "admin123");
+
+            // Setup Firestore listeners
+            const unsubRequests = onSnapshot(collection(db, "requests"), (snapshot) => {
                 const requestsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as unknown as Request));
                 setRequests(requestsData);
             });
 
-            const driversQuery = query(collection(db, "drivers"));
-            const unsubDrivers = onSnapshot(driversQuery, async (snapshot) => {
+            const unsubDrivers = onSnapshot(collection(db, "drivers"), async (snapshot) => {
                 if (snapshot.empty) {
                     console.log("No drivers found, seeding default drivers...");
+                    for (const driver of defaultDrivers) {
+                        const { password, email, ...driverData } = driver;
+                        if (email && password) {
+                            await createUserOnce(email, password);
+                            // After creating auth user, sign in to get UID, then create firestore doc
+                            try {
+                                const userCredential = await signInWithEmailAndPassword(auth, email, password);
+                                const authUser = userCredential.user;
+                                const driverDocRef = doc(db, "drivers", authUser.uid);
+                                await setDoc(driverDocRef, { email, ...driverData });
+                            } catch(e) { console.error(e) }
+                        }
+                    }
                 } else {
                     const driversData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as unknown as Driver));
                     setDrivers(driversData);
                 }
             });
 
-            const vehiclesQuery = query(collection(db, "vehicles"));
-            const unsubVehicles = onSnapshot(vehiclesQuery, async (snapshot) => {
+            const unsubVehicles = onSnapshot(collection(db, "vehicles"), async (snapshot) => {
                  if (snapshot.empty) {
                     console.log("No vehicles found, seeding default vehicles...");
                     const batch = writeBatch(db);
-                    const seededVehicles: Vehicle[] = [];
                     for(const vehicle of defaultVehicles) {
                          const vehicleDocRef = doc(collection(db, "vehicles"));
                          batch.set(vehicleDocRef, vehicle);
-                         seededVehicles.push({ id: vehicleDocRef.id, ...vehicle });
                     }
                     await batch.commit();
-                    setVehicles(seededVehicles);
                 } else {
                     const vehiclesData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as unknown as Vehicle));
                     setVehicles(vehiclesData);
@@ -71,46 +102,19 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
             });
             
             setIsDataReady(true);
+
             return () => {
                 unsubRequests();
                 unsubDrivers();
                 unsubVehicles();
             };
         } catch (error) {
-            console.error("Failed to fetch initial data from Firestore:", error);
-            setIsDataReady(true); // Still set to ready to allow app to render
+            console.error("Failed to initialize data from Firestore:", error);
+            setIsDataReady(true);
         }
     };
 
-    const seedDefaultUsers = async () => {
-        const driversSnapshot = await getDocs(collection(db, "drivers"));
-        if (driversSnapshot.empty) {
-            console.log("Seeding default drivers and auth users...");
-            for (const driver of defaultDrivers) {
-                const { password, email, ...driverData } = driver;
-                if (email && password) {
-                    try {
-                        let userCredential = await createUserWithEmailAndPassword(auth, email, password)
-                            .catch(err => {
-                                if (err.code === 'auth/email-already-in-use') return null; // Ignore if user exists
-                                throw err;
-                            });
-
-                        if (userCredential) {
-                            const authUser = userCredential.user;
-                            const driverDocRef = doc(db, "drivers", authUser.uid);
-                            await setDoc(driverDocRef, { email, ...driverData });
-                        }
-                    } catch (error) {
-                        console.error(`Failed to create auth user for ${email}:`, error);
-                    }
-                }
-            }
-        }
-    };
-
-    fetchInitialData();
-    seedDefaultUsers();
+    initializeDataAndUsers();
 
   }, []);
 
@@ -162,28 +166,33 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const updateDriver = async (id: string, updatedDriverData: Partial<Driver>, newPassword?: string) => {
     const driverDocRef = doc(db, "drivers", id);
+    
+    const driverDoc = await getDoc(driverDocRef);
+    const originalDriverData = driverDoc.data() as Driver;
+
     await updateDoc(driverDocRef, updatedDriverData);
 
-    // Note: Updating email/password client-side requires re-authentication and is complex.
-    // This is simplified for the prototype. In production, use a backend function.
-    const driverDoc = await getDoc(driverDocRef);
-    const driverData = driverDoc.data() as Driver;
 
-    if (newPassword && auth.currentUser && auth.currentUser.uid === id) {
-       try {
-        await updatePassword(auth.currentUser, newPassword);
-       } catch (error) {
-         console.error("Password update failed. User may need to re-authenticate.", error);
-         throw new Error("Falha ao atualizar a senha. Pode ser necessário um login recente.");
-       }
-    }
-     if (updatedDriverData.email && driverData.email && updatedDriverData.email !== driverData.email && auth.currentUser && auth.currentUser.uid === id) {
-       try {
-        await updateEmail(auth.currentUser, updatedDriverData.email);
-       } catch (error) {
-         console.error("Email update failed. User may need to re-authenticate.", error);
-         throw new Error("Falha ao atualizar o e-mail. Pode ser necessário um login recente.");
-       }
+    // This is a complex operation on the client and is NOT recommended for production.
+    // It requires re-authentication. A backend function is the correct approach.
+    const currentUser = auth.currentUser;
+    if (currentUser && currentUser.uid === id) {
+        if (newPassword) {
+           try {
+            await updatePassword(currentUser, newPassword);
+           } catch (error) {
+             console.error("Password update failed. User may need to re-authenticate.", error);
+             throw new Error("Falha ao atualizar a senha. Pode ser necessário um login recente.");
+           }
+        }
+        if (updatedDriverData.email && originalDriverData.email && updatedDriverData.email !== originalDriverData.email) {
+           try {
+            await updateEmail(currentUser, updatedDriverData.email);
+           } catch (error) {
+             console.error("Email update failed. User may need to re-authenticate.", error);
+             throw new Error("Falha ao atualizar o e-mail. Pode ser necessário um login recente.");
+           }
+        }
     }
   };
 
