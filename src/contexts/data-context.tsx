@@ -41,6 +41,8 @@ const createUserOnce = async (email: string, password: string): Promise<void> =>
                 console.error(`Failed to create user ${email}:`, creationError);
             }
         } else if (error.code !== 'auth/wrong-password') {
+            // We can ignore wrong-password errors as it means the user exists.
+            // Log other errors for debugging.
             console.error(`Error checking user ${email}:`, error);
         }
     }
