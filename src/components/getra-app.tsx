@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { Bus, Moon, Sun, LogIn, PlusCircle, Settings, Car, LogOut, Search, ChevronDown } from 'lucide-react';
+import { Bus, Moon, Sun, LogIn, PlusCircle, Settings, Car, LogOut, Search, ChevronDown, Github, Linkedin, Instagram } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -17,6 +17,7 @@ import { DriverDashboard } from '@/components/driver/driver-dashboard';
 import { StatusCheck } from '@/components/request/status-check';
 import Image from 'next/image';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import Link from 'next/link';
 
 type Section = 'request' | 'admin' | 'driver' | 'status';
 
@@ -93,7 +94,7 @@ export function GetraApp() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
       <header className="bg-card shadow-md sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
           <div className="flex justify-between items-center">
@@ -184,9 +185,31 @@ export function GetraApp() {
         </nav>
       </header>
 
-      <main>
+      <main className="flex-grow">
         {renderSection()}
       </main>
+
+      <footer className="bg-card border-t border-border mt-auto py-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-4">
+          <p className="text-sm text-muted-foreground text-center sm:text-left">
+            Desenvolvido por Wdenberg Ramos
+          </p>
+          <div className="flex items-center gap-4">
+            <Link href="https://www.instagram.com/wdenberg" target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-foreground">
+              <Instagram className="h-5 w-5" />
+              <span className="sr-only">Instagram</span>
+            </Link>
+            <Link href="https://github.com/wdenberg" target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-foreground">
+              <Github className="h-5 w-5" />
+              <span className="sr-only">GitHub</span>
+            </Link>
+            <Link href="https://www.linkedin.com/in/wdenberg-ramos-3b1a28182/" target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-foreground">
+              <Linkedin className="h-5 w-5" />
+              <span className="sr-only">LinkedIn</span>
+            </Link>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
