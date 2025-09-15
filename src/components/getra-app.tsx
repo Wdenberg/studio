@@ -90,7 +90,7 @@ export function GetraApp() {
     <div className="min-h-screen bg-background">
       <header className="bg-card shadow-md sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-3 min-h-[70px]">
+          <div className="flex flex-col sm:flex-row justify-between items-center py-3 gap-4">
             <div className="flex items-center space-x-2 sm:space-x-4">
               <Image 
                 src="https://www.pe.gov.br/assets/img/logo/logo-pe.png" 
@@ -102,7 +102,7 @@ export function GetraApp() {
               />
               <div className="hidden sm:block border-l border-border h-12 mx-4"></div>
                <div className="flex items-center space-x-2 sm:space-x-3">
-                <div className="bg-primary text-primary-foreground p-2 rounded-lg hidden xs:flex">
+                <div className="bg-primary text-primary-foreground p-2 rounded-lg flex">
                     <Bus className="h-6 w-6" />
                 </div>
                 <h1 className="text-base sm:text-xl md:text-2xl font-bold text-foreground">
