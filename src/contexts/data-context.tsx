@@ -26,7 +26,6 @@ interface DataContextType {
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
 
-// One-time function to create a user only if they don't exist.
 const createUserOnce = async (email: string, password: string) => {
     try {
         // This is a simplified check. A more robust solution would involve a backend.
@@ -183,21 +182,30 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const originalDriverData = driverDoc.data() as Driver;
     const batch = writeBatch(db);
 
-    batch.update(driverDocRef, updatedDriverData);
+    const fullUpdateData = { ...updatedDriverData };
 
     const oldVehicleId = originalDriverData.vehicleId;
     const newVehicleId = updatedDriverData.vehicleId;
 
     if (oldVehicleId !== newVehicleId) {
+      // If vehicle is being removed, set driver status to available
+      if (newVehicleId === null || newVehicleId === undefined) {
+        fullUpdateData.status = 'Disponível';
+      }
+      
+      // Unassign old vehicle
       if (oldVehicleId) {
         const oldVehicleRef = doc(db, "vehicles", oldVehicleId);
         batch.update(oldVehicleRef, { driverId: null, status: 'Disponível' });
       }
+      // Assign new vehicle
       if (newVehicleId) {
         const newVehicleRef = doc(db, "vehicles", newVehicleId);
         batch.update(newVehicleRef, { driverId: id, status: 'Em Uso' });
       }
     }
+
+    batch.update(driverDocRef, fullUpdateData);
     
     await batch.commit();
 
@@ -265,5 +273,3 @@ export const useData = () => {
   }
   return context;
 };
-
-    
