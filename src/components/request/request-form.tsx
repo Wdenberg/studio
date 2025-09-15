@@ -22,11 +22,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { transportRequestSchema, type TransportRequestFormValues } from "@/lib/schemas";
 import { setores, tipoChamadoOptions } from "@/lib/data";
-import { AlertTriangle, ClipboardList, User, Route, Receipt, Eraser, Send, Bot, Sparkles, Loader2, Users, Download } from "lucide-react";
+import { AlertTriangle, ClipboardList, User, Route, Receipt, Eraser, Send, Users, Download } from "lucide-react";
 import React, { useState, useEffect } from "react";
 import { PassengerFields } from "./passenger-fields";
 import { useData } from "@/contexts/data-context";
-import { completeTransportForm } from "@/ai/flows/form-completion-tool";
 import { IMaskInput } from "react-imask";
 import { RequestPreviewModal } from "./request-preview-modal";
 import type { Request } from "@/lib/data";
@@ -38,7 +37,6 @@ export function RequestForm() {
   const { addRequest } = useData();
   const [isTimeRestricted, setIsTimeRestricted] = useState(false);
   const [minDate, setMinDate] = useState('');
-  const [isAiLoading, setIsAiLoading] = useState(false);
   const [previewData, setPreviewData] = useState<TransportRequestFormValues | null>(null);
 
   const form = useForm<TransportRequestFormValues>({
@@ -83,44 +81,6 @@ export function RequestForm() {
     const dd = String(initialDate.getDate()).padStart(2, '0');
     setMinDate(`${yyyy}-${mm}-${dd}`);
   }, []);
-
-  const handleAiComplete = async () => {
-    const userInput = form.getValues("aiPrompt");
-    if (!userInput) {
-      toast({
-        variant: "destructive",
-        title: "Entrada vazia",
-        description: "Por favor, descreva sua necessidade para a IA.",
-      });
-      return;
-    }
-    setIsAiLoading(true);
-    try {
-      const currentFormState = form.getValues();
-      const context = JSON.stringify(currentFormState, null, 2);
-      
-      const result = await completeTransportForm({ context, userInput });
-
-      // Merge AI result with existing form data
-      const newValues = { ...currentFormState, ...result };
-      form.reset(newValues);
-
-      toast({
-        title: "Formulário preenchido pela IA",
-        description: "Verifique os campos e complete o que for necessário.",
-      });
-    } catch (error) {
-      console.error("AI form completion failed:", error);
-      toast({
-        variant: "destructive",
-        title: "Erro da IA",
-        description: "Não foi possível preencher o formulário. Tente novamente.",
-      });
-    } finally {
-      setIsAiLoading(false);
-    }
-  };
-
 
   function onPreview(data: TransportRequestFormValues) {
     setPreviewData(data);
@@ -170,41 +130,6 @@ export function RequestForm() {
 
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onPreview)} className="space-y-8">
-              
-              <Card className="bg-muted/30">
-                <CardHeader>
-                  <CardTitle className="flex items-center text-lg gap-2">
-                    <Sparkles className="text-primary" />
-                    Assistente Getra AI
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="aiPrompt"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Descreva sua necessidade de transporte</FormLabel>
-                        <FormControl>
-                          <Textarea {...field} placeholder="Ex: Preciso de um carro para levar 2 técnicos para uma visita de manutenção na escola X amanhã de manhã, com retorno à tarde." rows={3} />
-                        </FormControl>
-                        <FormDescription>
-                          Nossa IA irá preencher o máximo de campos possível com base na sua descrição.
-                        </FormDescription>
-                      </FormItem>
-                    )}
-                  />
-                  <Button type="button" onClick={handleAiComplete} disabled={isAiLoading}>
-                    {isAiLoading ? (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    ) : (
-                      <Bot className="mr-2 h-4 w-4" />
-                    )}
-                    Preencher com IA
-                  </Button>
-                </CardContent>
-              </Card>
-
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center text-lg gap-2"><User className="text-primary"/>Informações do Solicitante</CardTitle>
@@ -443,3 +368,5 @@ export function RequestForm() {
     </div>
   );
 }
+
+    

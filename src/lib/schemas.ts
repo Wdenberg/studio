@@ -35,7 +35,6 @@ export const transportRequestSchema = z.object({
   }),
   infoComplementares: z.string().optional(),
   protocolo: z.string().optional(),
-  aiPrompt: z.string().optional(),
 }).superRefine((data, ctx) => {
     if (data.tipoChamado === 'Outros' && !data.justificativa) {
         ctx.addIssue({
@@ -63,3 +62,5 @@ export const transportRequestSchema = z.object({
 });
 
 export type TransportRequestFormValues = z.infer<typeof transportRequestSchema>;
+
+    
