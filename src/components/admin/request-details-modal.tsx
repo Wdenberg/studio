@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Check, X, Info, User, Users, Route, Receipt, Phone, UserX } from "lucide-react";
+import { Check, X, Info, User, Users, Route, Trash2 } from "lucide-react";
 import { useState, useMemo } from "react";
 import { Badge } from "../ui/badge";
 import {
@@ -31,7 +31,7 @@ interface RequestDetailsModalProps {
 }
 
 export function RequestDetailsModal({ request, onClose }: RequestDetailsModalProps) {
-  const { drivers, vehicles, updateRequest, updateDriver, updateVehicle } = useData();
+  const { drivers, vehicles, updateRequest, updateDriver, updateVehicle, deleteRequest } = useData();
   const [selectedDriverId, setSelectedDriverId] = useState<string>("");
   const [cancellationReason, setCancellationReason] = useState<string>("");
   const { toast } = useToast();
@@ -79,8 +79,7 @@ export function RequestDetailsModal({ request, onClose }: RequestDetailsModalPro
       }
     };
     updateRequest(request.id, updatedRequest);
-    updateDriver(driver.id, { status: 'Em Demanda' as const });
-    updateVehicle(vehicle.id, { status: 'Em Uso' as const, driverId: driver.id });
+    // Driver status is changed by the driver when they start the trip.
 
     toast({ title: "Solicitação confirmada e atribuída!" });
 
@@ -99,12 +98,12 @@ export function RequestDetailsModal({ request, onClose }: RequestDetailsModalPro
 
     const updatedRequest: Partial<Request> = { status: 'Cancelado' as const, cancellationReason: cancellationReason };
     
-    if (request.assignedDriver) {
+    if (request.assignedDriver && request.status !== 'Finalizado' && request.status !== 'Cancelado') {
         const driver = drivers.find(d => d.id === request.assignedDriver?.id);
         if(driver) {
           updateDriver(driver.id, { status: 'Disponível' as const });
           if(driver.vehicleId) {
-            updateVehicle(driver.vehicleId, { status: 'Disponível', driverId: null });
+            updateVehicle(driver.vehicleId, { status: 'Disponível' as const });
           }
         }
     }
@@ -117,6 +116,25 @@ export function RequestDetailsModal({ request, onClose }: RequestDetailsModalPro
 
     toast({ title: "Solicitação cancelada." });
     onClose();
+  };
+
+  const handleDelete = async () => {
+    try {
+      await deleteRequest(request.id);
+       if (request.assignedDriver && request.status !== 'Finalizado' && request.status !== 'Cancelado') {
+        const driver = drivers.find(d => d.id === request.assignedDriver?.id);
+        if(driver) {
+          updateDriver(driver.id, { status: 'Disponível' as const });
+          if(driver.vehicleId) {
+            updateVehicle(driver.vehicleId, { status: 'Disponível' as const });
+          }
+        }
+    }
+      toast({ title: "Solicitação Excluída", description: "A solicitação foi removida permanentemente." });
+      onClose();
+    } catch (error) {
+      toast({ variant: "destructive", title: "Erro ao excluir", description: "Não foi possível remover a solicitação." });
+    }
   };
 
   return (
@@ -200,42 +218,61 @@ export function RequestDetailsModal({ request, onClose }: RequestDetailsModalPro
             </div>
           )}
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Fechar</Button>
-          {request.status !== 'Cancelado' && request.status !== 'Finalizado' && (
-             <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="destructive"><X className="mr-2 h-4 w-4"/>Cancelar Solicitação</Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Cancelar Solicitação</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Selecione o motivo do cancelamento. O solicitante será notificado.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <RadioGroup value={cancellationReason} onValueChange={setCancellationReason} className="my-4 space-y-2">
-                    <div className="flex items-center space-x-2">
-                        <RadioGroupItem value="Sem motorista disponível" id="r1" />
-                        <Label htmlFor="r1">Sem motorista disponível</Label>
-                    </div>
-                     <div className="flex items-center space-x-2">
-                        <RadioGroupItem value="Fora do horário de solicitação" id="r2" />
-                        <Label htmlFor="r2">Fora do horário de solicitação</Label>
-                    </div>
-                </RadioGroup>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Voltar</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleCancel} disabled={!cancellationReason}>Confirmar Cancelamento</AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          )}
-          {request.status === 'Em Aberto' && (
-            <Button onClick={handleConfirm} disabled={!selectedDriverId}>
-              <Check className="mr-2 h-4 w-4"/>Confirmar e Atribuir
-            </Button>
-          )}
+        <DialogFooter className="flex-wrap justify-between sm:justify-end">
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="destructive" className="bg-red-700 hover:bg-red-800"><Trash2 className="mr-2 h-4 w-4"/>Excluir Solicitação</Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Tem certeza que deseja excluir?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Esta ação é irreversível e excluirá permanentemente a solicitação. O motorista e o solicitante não serão notificados.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction onClick={handleDelete}>Confirmar Exclusão</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={onClose}>Fechar</Button>
+            {request.status !== 'Cancelado' && request.status !== 'Finalizado' && (
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="destructive"><X className="mr-2 h-4 w-4"/>Cancelar Solicitação</Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Cancelar Solicitação</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Selecione o motivo do cancelamento. O solicitante será notificado.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <RadioGroup value={cancellationReason} onValueChange={setCancellationReason} className="my-4 space-y-2">
+                      <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="Sem motorista disponível" id="r1" />
+                          <Label htmlFor="r1">Sem motorista disponível</Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="Fora do horário de solicitação" id="r2" />
+                          <Label htmlFor="r2">Fora do horário de solicitação</Label>
+                      </div>
+                  </RadioGroup>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Voltar</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleCancel} disabled={!cancellationReason}>Confirmar Cancelamento</AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            )}
+            {request.status === 'Em Aberto' && (
+              <Button onClick={handleConfirm} disabled={!selectedDriverId}>
+                <Check className="mr-2 h-4 w-4"/>Confirmar e Atribuir
+              </Button>
+            )}
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>

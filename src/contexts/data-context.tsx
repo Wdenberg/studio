@@ -14,6 +14,7 @@ interface DataContextType {
   vehicles: Vehicle[];
   addRequest: (request: Omit<Request, 'id' | 'protocolo' | 'dataHoraSolicitacao' | 'status' | 'assignedDriver'>) => Promise<string>;
   updateRequest: (id: string, updatedRequest: Partial<Request>) => void;
+  deleteRequest: (id: string) => Promise<void>;
   addDriver: (driver: Omit<Driver, 'id'>, password: string) => Promise<void>;
   updateDriver: (id: string, updatedDriver: Partial<Driver>, newPassword?: string) => Promise<void>;
   deleteDriver: (id: string) => Promise<void>;
@@ -136,6 +137,11 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const requestDoc = doc(db, "requests", id);
     await updateDoc(requestDoc, updatedRequest);
   };
+  
+  const deleteRequest = async (id: string) => {
+      const requestDoc = doc(db, "requests", id);
+      await deleteDoc(requestDoc);
+  }
 
   const addDriver = async (driver: Omit<Driver, 'id' | 'password'>, password: string) => {
     if (!driver.email) throw new Error("Email é obrigatório para criar um motorista.");
@@ -205,7 +211,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       await deleteDoc(vehicleDoc);
   }
 
-  const value = { requests, drivers, vehicles, addRequest, updateRequest, addDriver, updateDriver, deleteDriver, addVehicle, updateVehicle, deleteVehicle, isDataReady };
+  const value = { requests, drivers, vehicles, addRequest, updateRequest, deleteRequest, addDriver, updateDriver, deleteDriver, addVehicle, updateVehicle, deleteVehicle, isDataReady };
 
   return (
     <DataContext.Provider value={value}>
@@ -221,4 +227,3 @@ export const useData = () => {
   }
   return context;
 };
-

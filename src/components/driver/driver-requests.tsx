@@ -52,17 +52,25 @@ export function DriverRequests() {
   });
 
 
-  const handleStartRequest = (requestId: string) => {
-    updateRequest(requestId, { status: 'Em Andamento' });
+  const handleStartRequest = (request: Request) => {
+    if (!user || user.type !== 'driver') return;
+    
+    updateRequest(request.id, { status: 'Em Andamento' });
+    updateDriver(user.data.id, { status: 'Em Demanda' });
+     if(user.data.vehicleId) {
+        updateVehicle(user.data.vehicleId, { status: 'Em Uso' as const, driverId: user.data.id });
+    }
     toast({ title: "Demanda iniciada!", description: "Boa viagem!" });
     refreshAuth();
   };
 
   const handleFinishRequest = (requestId: string) => {
+    if (!user || user.type !== 'driver') return;
+
     updateRequest(requestId, { status: 'Finalizado' });
     updateDriver(user.data.id, { status: 'Disponível' });
     if(user.data.vehicleId) {
-        updateVehicle(user.data.vehicleId, { status: 'Disponível', driverId: null });
+        updateVehicle(user.data.vehicleId, { status: 'Disponível' as const });
     }
     refreshAuth();
     toast({ title: "Demanda finalizada com sucesso!" });
@@ -82,6 +90,8 @@ export function DriverRequests() {
     const whatsappUrl = `https://wa.me/55${phone.replace(/\D/g, '')}`;
     window.open(whatsappUrl, '_blank');
   };
+
+  const canStartRequest = user.data.status === 'Disponível';
 
   return (
     <div className="space-y-4">
@@ -121,7 +131,7 @@ export function DriverRequests() {
           </CardContent>
           <CardFooter className="flex justify-end gap-2">
             {request.status === 'Aceito' && (
-              <Button onClick={() => handleStartRequest(request.id)} variant="default">
+              <Button onClick={() => handleStartRequest(request)} variant="default" disabled={!canStartRequest}>
                 <Play className="mr-2 h-4 w-4" /> Iniciar Demanda
               </Button>
             )}
