@@ -2,13 +2,13 @@
 "use client";
 
 import { useData } from "@/contexts/data-context";
-import type { Request, Driver } from "@/lib/data";
+import type { Request, Driver, Vehicle } from "@/lib/data";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Check, X, Info, User, Users, Route, Receipt, Phone, UserX } from "lucide-react";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Badge } from "../ui/badge";
 import {
   AlertDialog,
@@ -31,10 +31,23 @@ interface RequestDetailsModalProps {
 }
 
 export function RequestDetailsModal({ request, onClose }: RequestDetailsModalProps) {
-  const { drivers, updateRequest, updateDriver } = useData();
+  const { drivers, vehicles, updateRequest, updateDriver, updateVehicle } = useData();
   const [selectedDriverId, setSelectedDriverId] = useState<string>("");
   const [cancellationReason, setCancellationReason] = useState<string>("");
   const { toast } = useToast();
+
+  const availableDrivers = useMemo(() => {
+    return drivers.filter(d => d.status === 'Disponível' && d.vehicleId);
+  }, [drivers]);
+
+  const driverDetails = useMemo(() => {
+    if (!selectedDriverId) return null;
+    const driver = drivers.find(d => d.id === selectedDriverId);
+    if (!driver) return null;
+    const vehicle = vehicles.find(v => v.id === driver.vehicleId);
+    return { driver, vehicle };
+  }, [selectedDriverId, drivers, vehicles]);
+
 
   if (!request) return null;
 
@@ -50,23 +63,32 @@ export function RequestDetailsModal({ request, onClose }: RequestDetailsModalPro
   }
 
   const handleConfirm = () => {
-    if (!selectedDriverId) {
-      toast({ variant: "destructive", title: "Selecione um motorista" });
+    if (!driverDetails || !driverDetails.driver || !driverDetails.vehicle) {
+      toast({ variant: "destructive", title: "Selecione um motorista com veículo" });
       return;
     }
-    const driver = drivers.find(d => d.id === selectedDriverId);
-    if (driver) {
-      const updatedRequest = { status: 'Aceito' as const, assignedDriver: driver };
-      updateRequest(request.id, updatedRequest);
-      updateDriver(driver.id, { status: 'Em Demanda' as const });
-      toast({ title: "Solicitação confirmada e atribuída!" });
 
-      const message = `Getra informa: sua solicitação foi confirmada. Protocolo: ${request.protocolo}. Motorista: ${driver.name}, Veículo: ${driver.carModel} (${driver.carPlate}), Contato: ${driver.phone}.`;
-      const whatsappUrl = `https://wa.me/55${request.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`;
-      window.open(whatsappUrl, '_blank');
+    const { driver, vehicle } = driverDetails;
+    
+    const updatedRequest = { 
+      status: 'Aceito' as const, 
+      assignedDriver: {
+        ...driver,
+        carModel: vehicle.model,
+        carPlate: vehicle.plate
+      }
+    };
+    updateRequest(request.id, updatedRequest);
+    updateDriver(driver.id, { status: 'Em Demanda' as const });
+    updateVehicle(vehicle.id, { status: 'Em Uso' as const, driverId: driver.id });
 
-      onClose();
-    }
+    toast({ title: "Solicitação confirmada e atribuída!" });
+
+    const message = `Getra informa: sua solicitação foi confirmada. Protocolo: ${request.protocolo}. Motorista: ${driver.name}, Veículo: ${vehicle.model} (${vehicle.plate}), Contato: ${driver.phone}.`;
+    const whatsappUrl = `https://wa.me/55${request.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`;
+    window.open(whatsappUrl, '_blank');
+
+    onClose();
   };
 
   const handleCancel = () => {
@@ -76,10 +98,17 @@ export function RequestDetailsModal({ request, onClose }: RequestDetailsModalPro
     }
 
     const updatedRequest: Partial<Request> = { status: 'Cancelado' as const, cancellationReason: cancellationReason };
+    
     if (request.assignedDriver) {
         const driver = drivers.find(d => d.id === request.assignedDriver?.id);
-        if(driver) updateDriver(driver.id, { status: 'Disponível' as const });
+        if(driver) {
+          updateDriver(driver.id, { status: 'Disponível' as const });
+          if(driver.vehicleId) {
+            updateVehicle(driver.vehicleId, { status: 'Disponível', driverId: null });
+          }
+        }
     }
+
     updateRequest(request.id, updatedRequest);
     
     const message = `Getra informa: sua solicitação foi Cancelada. Protocolo: ${request.protocolo}. Motivo: ${cancellationReason}.`;
@@ -89,8 +118,6 @@ export function RequestDetailsModal({ request, onClose }: RequestDetailsModalPro
     toast({ title: "Solicitação cancelada." });
     onClose();
   };
-
-  const availableDrivers = drivers.filter(d => d.status === 'Disponível');
 
   return (
     <Dialog open={!!request} onOpenChange={onClose}>
@@ -151,7 +178,10 @@ export function RequestDetailsModal({ request, onClose }: RequestDetailsModalPro
                 </SelectTrigger>
                 <SelectContent>
                   {availableDrivers.length > 0 ? (
-                    availableDrivers.map(d => <SelectItem key={d.id} value={d.id}>{d.name} - {d.carModel}</SelectItem>)
+                    availableDrivers.map(d => {
+                      const v = vehicles.find(v => v.id === d.vehicleId);
+                      return <SelectItem key={d.id} value={d.id}>{d.name} - {v?.model || 'Sem veículo'}</SelectItem>
+                    })
                   ) : (
                     <div className="p-2 text-center text-sm text-muted-foreground">Nenhum motorista disponível</div>
                   )}

@@ -1,4 +1,5 @@
 
+
 export const setores = [
     { value: "BPE", label: "BPE - BIBLIOTECA DO ESTADO" },
     { value: "CAC", label: "CAC - COORDENAÇÃO DE AÇÕES CULTURAIS" },
@@ -35,14 +36,22 @@ export interface Passenger {
     cpf: string;
 }
 
+export interface Vehicle {
+    id: string;
+    model: string;
+    plate: string;
+    status: 'Disponível' | 'Em Uso' | 'Em Manutenção';
+    driverId?: string | null;
+}
+
+
 export interface Driver {
     id: string;
     name: string;
     matricula: string;
     email?: string;
     phone: string;
-    carModel: string;
-    carPlate: string;
+    vehicleId?: string | null;
     password?: string;
     status: 'Disponível' | 'Em Demanda' | 'Férias' | 'Folga';
 }
@@ -63,25 +72,23 @@ export interface Request {
     bairroOrigem: string;
     cidadeOrigem: string;
     destino: string;
-    dataInicial: string;
+dataInicial: string;
     horaInicial: string;
     dataRetorno: string;
     horaRetorno: string;
     tipoViagem: 'Bate e volta' | 'Com pernoite';
     paradaTrajeto: 'sim' | 'nao';
     infoComplementares?: string;
-    assignedDriver: Driver | null;
+    assignedDriver: (Driver & { carModel: string; carPlate: string; }) | null;
     cancellationReason?: string;
 }
 
-export const defaultDrivers: Omit<Driver, 'id'>[] = [
+export const defaultDrivers: Omit<Driver, 'id' | 'vehicleId'>[] = [
     {
         name: 'João Silva',
         matricula: '12345',
         email: 'joao.silva@getra.com.br',
         phone: '(81) 99999-1111',
-        carModel: 'Toyota Corolla',
-        carPlate: 'ABC-1234',
         password: 'driver123',
         status: 'Disponível'
     },
@@ -90,8 +97,6 @@ export const defaultDrivers: Omit<Driver, 'id'>[] = [
         matricula: '67890',
         email: 'maria.santos@getra.com.br',
         phone: '(81) 99999-2222',
-        carModel: 'Honda Civic',
-        carPlate: 'DEF-5678',
         password: 'driver456',
         status: 'Disponível'
     },
@@ -100,9 +105,30 @@ export const defaultDrivers: Omit<Driver, 'id'>[] = [
         matricula: '54321',
         email: 'carlos.pereira@getra.com.br',
         phone: '(81) 99999-3333',
-        carModel: 'Hyundai HB20',
-        carPlate: 'GHI-9012',
         password: 'driver789',
         status: 'Disponível'
+    }
+];
+
+export const defaultVehicles: Omit<Vehicle, 'id' | 'driverId'>[] = [
+    {
+        model: 'Toyota Corolla',
+        plate: 'ABC-1234',
+        status: 'Disponível',
+    },
+    {
+        model: 'Honda Civic',
+        plate: 'DEF-5678',
+        status: 'Disponível',
+    },
+    {
+        model: 'Hyundai HB20',
+        plate: 'GHI-9012',
+        status: 'Disponível',
+    },
+    {
+        model: 'Fiat Mobi',
+        plate: 'JKL-3456',
+        status: 'Disponível',
     }
 ];

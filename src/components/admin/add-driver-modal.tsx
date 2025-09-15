@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useData } from "@/contexts/data-context";
 import { useToast } from "@/hooks/use-toast";
 import { PlusCircle } from "lucide-react";
@@ -17,8 +18,7 @@ const addDriverSchema = z.object({
   matricula: z.string().min(1, "Matrícula é obrigatória"),
   email: z.string().email("E-mail inválido"),
   phone: z.string().min(1, "Telefone é obrigatório"),
-  carModel: z.string().min(1, "Modelo do carro é obrigatório"),
-  carPlate: z.string().min(1, "Placa do carro é obrigatória"),
+  vehicleId: z.string().optional(),
   password: z.string().min(6, "Senha deve ter no mínimo 6 caracteres"),
 });
 
@@ -30,7 +30,7 @@ interface AddDriverModalProps {
 }
 
 export function AddDriverModal({ isOpen, onClose }: AddDriverModalProps) {
-  const { addDriver } = useData();
+  const { addDriver, vehicles } = useData();
   const { toast } = useToast();
 
   const form = useForm<AddDriverFormValues>({
@@ -40,8 +40,7 @@ export function AddDriverModal({ isOpen, onClose }: AddDriverModalProps) {
       matricula: "",
       email: "",
       phone: "",
-      carModel: "",
-      carPlate: "",
+      vehicleId: "",
       password: "",
     },
   });
@@ -52,8 +51,7 @@ export function AddDriverModal({ isOpen, onClose }: AddDriverModalProps) {
       matricula: data.matricula,
       email: data.email,
       phone: data.phone,
-      carModel: data.carModel,
-      carPlate: data.carPlate,
+      vehicleId: data.vehicleId || null,
       status: "Disponível" as const,
     };
     
@@ -73,6 +71,8 @@ export function AddDriverModal({ isOpen, onClose }: AddDriverModalProps) {
       });
     }
   }
+
+  const availableVehicles = vehicles.filter(v => v.status === 'Disponível' && !v.driverId);
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -97,12 +97,31 @@ export function AddDriverModal({ isOpen, onClose }: AddDriverModalProps) {
             <FormField control={form.control} name="phone" render={({ field }) => (
               <FormItem><FormLabel>Telefone</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
             )} />
-            <FormField control={form.control} name="carModel" render={({ field }) => (
-              <FormItem><FormLabel>Modelo do Carro</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-            )} />
-            <FormField control={form.control} name="carPlate" render={({ field }) => (
-              <FormItem><FormLabel>Placa do Carro</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-            )} />
+             <FormField
+              control={form.control}
+              name="vehicleId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Veículo</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Atribuir um veículo" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="">Nenhum</SelectItem>
+                      {availableVehicles.map(v => (
+                        <SelectItem key={v.id} value={v.id}>
+                          {v.model} ({v.plate})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <FormField control={form.control} name="password" render={({ field }) => (
               <FormItem><FormLabel>Senha</FormLabel><FormControl><Input type="password" {...field} /></FormControl><FormMessage /></FormItem>
             )} />
@@ -116,3 +135,4 @@ export function AddDriverModal({ isOpen, onClose }: AddDriverModalProps) {
     </Dialog>
   );
 }
+

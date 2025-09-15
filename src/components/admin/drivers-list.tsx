@@ -6,7 +6,7 @@ import { useData } from "@/contexts/data-context";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { UserPlus, Users, ChevronDown, Edit, Search } from "lucide-react";
+import { UserPlus, Users, ChevronDown, Edit, Search, Trash2 } from "lucide-react";
 import type { Driver } from "@/lib/data";
 import { AddDriverModal } from "./add-driver-modal";
 import {
@@ -15,11 +15,24 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { EditDriverModal } from "./edit-driver-modal";
 import { Input } from "../ui/input";
+import { useToast } from "@/hooks/use-toast";
 
 export function DriversList() {
-  const { drivers, updateDriver } = useData();
+  const { drivers, vehicles, updateDriver, deleteDriver } = useData();
+  const { toast } = useToast();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingDriver, setEditingDriver] = useState<Driver | null>(null);
   const [nameFilter, setNameFilter] = useState('');
@@ -46,8 +59,31 @@ export function DriversList() {
       updateDriver(driver.id, { ...driver, status: newStatus });
     }
   };
+
+  const handleDeleteDriver = async (driverId: string) => {
+    try {
+      await deleteDriver(driverId);
+      toast({
+        title: "Motorista Excluído",
+        description: "O motorista foi removido do sistema.",
+      });
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao excluir",
+        description: error.message || "Não foi possível remover o motorista.",
+      });
+    }
+  };
   
   const availableStatuses: Driver['status'][] = ['Disponível', 'Férias', 'Folga'];
+
+  const getVehicleInfo = (vehicleId?: string | null) => {
+    if (!vehicleId) return 'N/A';
+    const vehicle = vehicles.find(v => v.id === vehicleId);
+    return vehicle ? `${vehicle.model} (${vehicle.plate})` : 'Veículo não encontrado';
+  };
+
 
   return (
     <Card>
@@ -83,11 +119,10 @@ export function DriversList() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-sm text-muted-foreground">
                   <p><strong>Matrícula:</strong> {driver.matricula}</p>
                   <p><strong>Telefone:</strong> {driver.phone}</p>
-                  <p><strong>Veículo:</strong> {driver.carModel}</p>
-                  <p><strong>Placa:</strong> {driver.carPlate}</p>
+                  <p><strong>Veículo:</strong> {getVehicleInfo(driver.vehicleId)}</p>
                 </div>
               </div>
-              <div className="flex gap-2">
+              <div className="flex gap-2 flex-wrap">
                 <Button variant="secondary" onClick={() => setEditingDriver(driver)}>
                   <Edit className="mr-2 h-4 w-4" /> Editar
                 </Button>
@@ -109,6 +144,28 @@ export function DriversList() {
                     ))}
                   </DropdownMenuContent>
                 </DropdownMenu>
+                 <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="destructive">
+                      <Trash2 className="mr-2 h-4 w-4" /> Excluir
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Tem certeza?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Esta ação não pode ser desfeita. Isso excluirá permanentemente o motorista
+                        e seus dados de autenticação.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                      <AlertDialogAction onClick={() => handleDeleteDriver(driver.id)}>
+                        Confirmar Exclusão
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
               </div>
             </CardContent>
           </Card>

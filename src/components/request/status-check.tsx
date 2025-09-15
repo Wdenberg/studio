@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -7,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Search, Info, User, Route, Users, AlertCircle, FileX2 } from 'lucide-react';
+import { Search, Info, User, Route, Users, AlertCircle, FileX2, Car } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import { formatCpf, formatPhone } from '@/lib/utils';
 
@@ -102,7 +103,7 @@ export function StatusCheck() {
                    {/* Driver Details */}
                    {searchResult.assignedDriver && (
                     <div className="space-y-2">
-                        <h4 className="font-semibold flex items-center gap-2 text-lg"><Users/>Motorista Atribuído</h4>
+                        <h4 className="font-semibold flex items-center gap-2 text-lg"><Car/>Motorista Atribuído</h4>
                          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-1 text-sm bg-muted/50 p-4 rounded-md">
                             <p><strong>Nome:</strong> {searchResult.assignedDriver.name}</p>
                             <p><strong>Veículo:</strong> {searchResult.assignedDriver.carModel} ({searchResult.assignedDriver.carPlate})</p>
@@ -116,7 +117,7 @@ export function StatusCheck() {
                         <FileX2 className="h-4 w-4" />
                         <AlertTitle>Solicitação Cancelada</AlertTitle>
                         <AlertDescription>
-                            Esta solicitação foi cancelada e não será processada.
+                            Motivo: {searchResult.cancellationReason || "Não especificado"}.
                         </AlertDescription>
                     </Alert>
                    )}

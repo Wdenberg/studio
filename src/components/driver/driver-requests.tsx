@@ -13,7 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { formatPhone } from "@/lib/utils";
 
 export function DriverRequests() {
-  const { requests, updateRequest, updateDriver } = useData();
+  const { requests, updateRequest, updateDriver, updateVehicle } = useData();
   const { user, refreshAuth } = useAuth();
   const { toast } = useToast();
   const [finishableRequests, setFinishableRequests] = useState<Set<string>>(new Set());
@@ -42,13 +42,15 @@ export function DriverRequests() {
 
   const myRequests = requests.filter(
     r => r.assignedDriver?.id === user.data.id && r.status !== 'Cancelado'
-  ).sort((a, b) => new Date(a.dataInicial).getTime() - new Date(b.dataInicial).getTime());
+  ).sort((a, b) => {
+    // Sort by status first, then by date
+    const statusOrder = { 'Aceito': 1, 'Em Andamento': 2, 'Finalizado': 4, 'Em Aberto': 3 };
+    const statusA = statusOrder[a.status] || 99;
+    const statusB = statusOrder[b.status] || 99;
+    if (statusA !== statusB) return statusA - statusB;
+    return new Date(a.dataInicial).getTime() - new Date(b.dataInicial).getTime();
+  });
 
-  const handleAcceptRequest = (requestId: string) => {
-    updateRequest(requestId, { status: 'Aceito' });
-    toast({ title: "Demanda aceita!", description: "Você pode iniciar a viagem agora." });
-    refreshAuth();
-  };
 
   const handleStartRequest = (requestId: string) => {
     updateRequest(requestId, { status: 'Em Andamento' });
@@ -59,6 +61,9 @@ export function DriverRequests() {
   const handleFinishRequest = (requestId: string) => {
     updateRequest(requestId, { status: 'Finalizado' });
     updateDriver(user.data.id, { status: 'Disponível' });
+    if(user.data.vehicleId) {
+        updateVehicle(user.data.vehicleId, { status: 'Disponível', driverId: null });
+    }
     refreshAuth();
     toast({ title: "Demanda finalizada com sucesso!" });
   };
@@ -115,11 +120,6 @@ export function DriverRequests() {
             </div>
           </CardContent>
           <CardFooter className="flex justify-end gap-2">
-            {request.status === 'Em Aberto' && (
-              <Button onClick={() => handleAcceptRequest(request.id)} variant="secondary">
-                <Hand className="mr-2 h-4 w-4" /> Aceitar Demanda
-              </Button>
-            )}
             {request.status === 'Aceito' && (
               <Button onClick={() => handleStartRequest(request.id)} variant="default">
                 <Play className="mr-2 h-4 w-4" /> Iniciar Demanda

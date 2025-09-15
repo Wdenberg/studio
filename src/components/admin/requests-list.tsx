@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Eye, ClipboardList, Download, Filter, Search, Calendar as CalendarIcon, X, UserCheck, UserX as UserRoundX } from "lucide-react";
-import type { Request, Driver } from "@/lib/data";
+import type { Request, Driver, Vehicle } from "@/lib/data";
 import { RequestDetailsModal } from "./request-details-modal";
 import { exportToExcel } from "@/lib/excel-exporter";
 import { useToast } from "@/hooks/use-toast";
@@ -17,7 +17,7 @@ import { format } from "date-fns";
 import { Calendar } from "../ui/calendar";
 
 export function RequestsList() {
-  const { requests, drivers } = useData();
+  const { requests, drivers, vehicles } = useData();
   const [selectedRequest, setSelectedRequest] = useState<Request | null>(null);
   const [filter, setFilter] = useState('');
   const [date, setDate] = useState<Date | undefined>(undefined);
@@ -25,7 +25,19 @@ export function RequestsList() {
 
   const handleExport = () => {
     try {
-      exportToExcel(requests);
+      const requestsWithVehicle = requests.map(r => {
+        if (!r.assignedDriver) return r;
+        const vehicle = vehicles.find(v => v.id === r.assignedDriver?.vehicleId);
+        return {
+          ...r,
+          assignedDriver: {
+            ...r.assignedDriver,
+            carModel: vehicle?.model || 'N/A',
+            carPlate: vehicle?.plate || 'N/A',
+          }
+        }
+      });
+      exportToExcel(requestsWithVehicle);
       toast({
         title: "Exportação bem-sucedida!",
         description: "A lista de solicitações foi exportada para XLSX.",
@@ -82,6 +94,12 @@ export function RequestsList() {
 
   const availableDrivers = drivers.filter(d => d.status === 'Disponível');
   const onDemandDrivers = drivers.filter(d => d.status === 'Em Demanda');
+
+  const getVehicleInfo = (vehicleId?: string | null) => {
+    if (!vehicleId) return 'N/A';
+    const vehicle = vehicles.find(v => v.id === vehicleId);
+    return vehicle ? `${vehicle.model} - ${vehicle.plate}` : 'N/A';
+  };
 
   return (
     <div className="space-y-6">
@@ -162,7 +180,7 @@ export function RequestsList() {
                      <div key={driver.id} className="flex items-center justify-between p-2 bg-muted/50 rounded-md">
                         <div>
                             <p className="font-medium">{driver.name}</p>
-                            <p className="text-sm text-muted-foreground">{driver.carModel} - {driver.carPlate}</p>
+                            <p className="text-sm text-muted-foreground">{getVehicleInfo(driver.vehicleId)}</p>
                         </div>
                         <Badge variant={getDriverStatusVariant(driver.status)}>{driver.status}</Badge>
                     </div>
@@ -178,7 +196,7 @@ export function RequestsList() {
                      <div key={driver.id} className="flex items-center justify-between p-2 bg-muted/50 rounded-md">
                         <div>
                             <p className="font-medium">{driver.name}</p>
-                            <p className="text-sm text-muted-foreground">{driver.carModel} - {driver.carPlate}</p>
+                            <p className="text-sm text-muted-foreground">{getVehicleInfo(driver.vehicleId)}</p>
                         </div>
                         <Badge variant={getDriverStatusVariant(driver.status)}>{driver.status}</Badge>
                     </div>
