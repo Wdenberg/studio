@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -8,6 +9,7 @@ import { RequestForm } from '@/components/request/request-form';
 import { AdminPanel } from '@/components/admin/admin-panel';
 import { DriverDashboard } from '@/components/driver/driver-dashboard';
 import { StatusCheck } from '@/components/request/status-check';
+import Image from 'next/image';
 
 type Section = 'request' | 'admin' | 'driver' | 'status';
 
@@ -89,12 +91,23 @@ export function GetraApp() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center py-3">
             <div className="flex items-center space-x-4">
-              <div className="bg-primary text-primary-foreground p-2 rounded-lg">
-                <Bus className="h-6 w-6" />
+              <Image 
+                src="https://www.pe.gov.br/static/images/marcas/governo-de-pernambuco.svg" 
+                alt="Logo do Governo de Pernambuco"
+                width={70}
+                height={70}
+                className="h-14 w-auto"
+                priority
+              />
+              <div className="border-l border-border h-12 mx-4"></div>
+               <div className="flex items-center space-x-3">
+                <div className="bg-primary text-primary-foreground p-2 rounded-lg">
+                    <Bus className="h-6 w-6" />
+                </div>
+                <h1 className="text-xl md:text-2xl font-bold text-foreground">
+                    Getra - Gerência de Transporte
+                </h1>
               </div>
-              <h1 className="text-xl md:text-2xl font-bold text-foreground">
-                Getra - Gerência de Transporte
-              </h1>
             </div>
             <div className="flex items-center space-x-2">
               <ThemeToggle />
