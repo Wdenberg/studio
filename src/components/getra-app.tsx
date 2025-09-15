@@ -49,6 +49,15 @@ export function GetraApp() {
     setIsClient(true);
   }, []);
 
+  useEffect(() => {
+    // Redirect user to their respective dashboard after login
+    if (user?.type === 'driver') {
+      setActiveSection('driver');
+    } else if (user?.type === 'admin') {
+      setActiveSection('admin');
+    }
+  }, [user]);
+
   const renderSection = () => {
     switch (activeSection) {
       case 'admin':

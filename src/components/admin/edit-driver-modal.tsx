@@ -8,7 +8,7 @@ import * as z from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useData } from "@/contexts/data-context";
 import { useToast } from "@/hooks/use-toast";
 import { Save } from "lucide-react";
@@ -21,7 +21,7 @@ const editDriverSchema = z.object({
   phone: z.string().min(1, "Telefone é obrigatório"),
   carModel: z.string().min(1, "Modelo do carro é obrigatório"),
   carPlate: z.string().min(1, "Placa do carro é obrigatória"),
-  password: z.string().optional(),
+  password: z.string().min(6, "A nova senha deve ter no mínimo 6 caracteres").optional().or(z.literal('')),
 });
 
 type EditDriverFormValues = z.infer<typeof editDriverSchema>;
@@ -38,26 +38,31 @@ export function EditDriverModal({ isOpen, onClose, driver }: EditDriverModalProp
 
   const form = useForm<EditDriverFormValues>({
     resolver: zodResolver(editDriverSchema),
-    defaultValues: driver,
+    defaultValues: { ...driver, password: "" },
   });
 
   useEffect(() => {
-    form.reset(driver);
+    form.reset({ ...driver, password: "" });
   }, [driver, form]);
 
-  function onSubmit(data: EditDriverFormValues) {
-    const updatedDriverData: Partial<Driver> = {
-        ...data,
-        // Password is not directly handled here, as it's a sensitive field.
-        // It should be updated via a separate, secure process (e.g., "reset password" flow).
-    };
-    
-    updateDriver(driver.id, updatedDriverData);
-    toast({
-      title: "Sucesso!",
-      description: "Dados do motorista atualizados.",
-    });
-    onClose();
+  async function onSubmit(data: EditDriverFormValues) {
+    try {
+        const { password, ...driverData } = data;
+        
+        await updateDriver(driver.id, driverData, password || undefined);
+        
+        toast({
+            title: "Sucesso!",
+            description: "Dados do motorista atualizados.",
+        });
+        onClose();
+    } catch(error: any) {
+        toast({
+            variant: "destructive",
+            title: "Erro ao atualizar motorista",
+            description: error.message || "Não foi possível atualizar os dados. Verifique o e-mail e tente novamente.",
+        });
+    }
   }
 
   return (
@@ -88,6 +93,14 @@ export function EditDriverModal({ isOpen, onClose, driver }: EditDriverModalProp
             )} />
             <FormField control={form.control} name="carPlate" render={({ field }) => (
               <FormItem><FormLabel>Placa do Carro</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+            )} />
+            <FormField control={form.control} name="password" render={({ field }) => (
+              <FormItem>
+                  <FormLabel>Nova Senha</FormLabel>
+                  <FormControl><Input type="password" {...field} placeholder="Deixe em branco para não alterar" /></FormControl>
+                  <FormDescription>Preencha apenas se desejar alterar a senha atual.</FormDescription>
+                  <FormMessage />
+              </FormItem>
             )} />
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>
