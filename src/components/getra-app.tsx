@@ -195,15 +195,15 @@ export function GetraApp() {
             Desenvolvido por Wdenberg Ramos
           </p>
           <div className="flex items-center gap-4">
-            <Link href="https://www.instagram.com/wdenberg" target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-foreground">
+            <Link href="https://www.instagram.com/wdenbergramos" target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-foreground">
               <Instagram className="h-5 w-5" />
               <span className="sr-only">Instagram</span>
             </Link>
-            <Link href="https://github.com/wdenberg" target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-foreground">
+            <Link href="https://github.com/Wdenberg" target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-foreground">
               <Github className="h-5 w-5" />
               <span className="sr-only">GitHub</span>
             </Link>
-            <Link href="https://www.linkedin.com/in/wdenberg-ramos-3b1a28182/" target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-foreground">
+            <Link href="https://www.linkedin.com/in/wdenbergramos/" target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-foreground">
               <Linkedin className="h-5 w-5" />
               <span className="sr-only">LinkedIn</span>
             </Link>
