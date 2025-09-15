@@ -44,7 +44,7 @@ export function DriverRequests() {
     r => r.assignedDriver?.id === user.data.id && r.status !== 'Cancelado'
   ).sort((a, b) => {
     // Sort by status first, then by date
-    const statusOrder = { 'Aceito': 1, 'Em Andamento': 2, 'Finalizado': 4, 'Em Aberto': 3 };
+    const statusOrder = { 'Aceito': 1, 'Em Andamento': 2, 'Finalizado': 4, 'Em Aberto': 3, 'Cancelado': 5 };
     const statusA = statusOrder[a.status] || 99;
     const statusB = statusOrder[b.status] || 99;
     if (statusA !== statusB) return statusA - statusB;
