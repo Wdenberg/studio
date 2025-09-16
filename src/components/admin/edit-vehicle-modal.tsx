@@ -157,7 +157,6 @@ export function EditVehicleModal({ isOpen, onClose, vehicle }: EditVehicleModalP
                   <Select onValueChange={(value) => field.onChange(value || null)} value={field.value || ""} disabled={form.watch('status') !== 'Em Uso'}>
                     <FormControl><SelectTrigger><SelectValue placeholder="Nenhum" /></SelectTrigger></FormControl>
                     <SelectContent>
-                       <SelectItem value="">Nenhum</SelectItem>
                       {availableDrivers.map(d => (
                         <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
                       ))}
@@ -180,5 +179,4 @@ export function EditVehicleModal({ isOpen, onClose, vehicle }: EditVehicleModalP
     </Dialog>
   );
 }
-
     
