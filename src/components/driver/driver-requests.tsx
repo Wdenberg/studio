@@ -16,25 +16,6 @@ export function DriverRequests() {
   const { requests, updateRequest, updateDriver, updateVehicle } = useData();
   const { user, refreshAuth } = useAuth();
   const { toast } = useToast();
-  const [finishableRequests, setFinishableRequests] = useState<Set<string>>(new Set());
-
-  useEffect(() => {
-    const timers = new Map<string, NodeJS.Timeout>();
-
-    requests.forEach(req => {
-      if (req.status === 'Em Andamento' && !finishableRequests.has(req.id)) {
-        const timer = setTimeout(() => {
-          setFinishableRequests(prev => new Set(prev).add(req.id));
-        }, 15 * 60 * 1000); // 15 minutes
-        timers.set(req.id, timer);
-      }
-    });
-
-    return () => {
-      timers.forEach(timer => clearTimeout(timer));
-    };
-  }, [requests, finishableRequests]);
-
 
   if (!user || user.type !== 'driver') {
     return null;
@@ -135,7 +116,7 @@ export function DriverRequests() {
                 <Play className="mr-2 h-4 w-4" /> Iniciar Demanda
               </Button>
             )}
-            {request.status === 'Em Andamento' && finishableRequests.has(request.id) && (
+            {request.status === 'Em Andamento' && (
               <Button onClick={() => handleFinishRequest(request.id)} className="bg-green-600 hover:bg-green-700">
                 <Check className="mr-2 h-4 w-4" /> Finalizar Demanda
               </Button>
