@@ -6,8 +6,9 @@ import { collection, getDocs, addDoc, updateDoc, doc, onSnapshot, query, writeBa
 import { db, auth, storage } from '@/lib/firebase';
 import type { Request, Driver, Vehicle } from '@/lib/data';
 import { defaultVehicles } from '@/lib/data';
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, updateEmail, updatePassword, deleteUser } from 'firebase/auth';
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, updateEmail, updatePassword, deleteUser, initializeAuth, indexedDBLocalPersistence } from 'firebase/auth';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
+import { initializeApp, deleteApp } from 'firebase/app';
 
 
 interface DataContextType {
@@ -110,11 +111,18 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const addDriver = async (driver: Omit<Driver, 'id'>, password: string, photoFile?: File) => {
     if (!driver.email) throw new Error("Email é obrigatório para criar um motorista.");
+    
+    // Create a secondary app to create the user without logging them in
+    const appName = `auth-worker-${Date.now()}`;
+    const secondaryApp = initializeApp(auth.app.options, appName);
+    const secondaryAuth = initializeAuth(secondaryApp, {
+        persistence: indexedDBLocalPersistence
+    });
 
     const batch = writeBatch(db);
 
     try {
-        const userCredential = await createUserWithEmailAndPassword(auth, driver.email, password);
+        const userCredential = await createUserWithEmailAndPassword(secondaryAuth, driver.email, password);
         const authUser = userCredential.user;
         const driverDocRef = doc(db, "drivers", authUser.uid);
         
@@ -141,6 +149,8 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
         console.error("Error creating driver:", error);
         throw new Error("Falha ao criar o usuário de autenticação.");
+    } finally {
+        await deleteApp(secondaryApp);
     }
   };
 
