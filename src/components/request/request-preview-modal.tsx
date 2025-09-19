@@ -4,7 +4,7 @@
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { User, Route, Users, Info, Send, Edit } from "lucide-react";
-import type { TransportRequestFormValues } from "@/lib/schemas";
+import type { TransportRequestFormValues, Address } from "@/lib/schemas";
 import { formatCpf, formatPhone } from "@/lib/utils";
 
 interface RequestPreviewModalProps {
@@ -12,6 +12,14 @@ interface RequestPreviewModalProps {
   onClose: () => void;
   data: TransportRequestFormValues;
   onConfirm: () => void;
+}
+
+const formatAddress = (address: Address) => {
+    if (!address?.logradouro) return "Endereço não preenchido";
+    let fullAddress = `${address.logradouro}, ${address.numero}`;
+    if (address.complemento) fullAddress += ` - ${address.complemento}`;
+    fullAddress += ` - ${address.bairro}, ${address.cidade} - ${address.uf}, ${address.cep}`;
+    return fullAddress;
 }
 
 export function RequestPreviewModal({ isOpen, onClose, data, onConfirm }: RequestPreviewModalProps) {
@@ -47,14 +55,24 @@ export function RequestPreviewModal({ isOpen, onClose, data, onConfirm }: Reques
           {/* Travel Details */}
           <div className="space-y-2">
               <h4 className="font-semibold flex items-center gap-2 text-lg"><Route/>Viagem</h4>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-1 text-sm bg-muted/50 p-4 rounded-md">
-                <p><strong>Origem:</strong> {data.origem}, {data.bairroOrigem}, {data.cidadeOrigem}</p>
-                <p><strong>Destino:</strong> {data.destino}</p>
+              <div className="space-y-2 text-sm bg-muted/50 p-4 rounded-md">
+                <p><strong>Origem:</strong> {formatAddress(data.origem)}</p>
+                <p><strong>Destino:</strong> {formatAddress(data.destino)}</p>
                 <p><strong>Saída:</strong> {new Date(data.dataInicial + 'T00:00:00').toLocaleDateString('pt-BR')} às {data.horaInicial}</p>
                 <p><strong>Retorno:</strong> {new Date(data.dataRetorno + 'T00:00:00').toLocaleDateString('pt-BR')} às {data.horaRetorno}</p>
                 <p><strong>Tipo Viagem:</strong> {data.tipoViagem}</p>
-                <p><strong>Paradas:</strong> {data.paradaTrajeto}</p>
-                {data.infoComplementares && <p className="md:col-span-2"><strong>Info Paradas:</strong> {data.infoComplementares}</p>}
+                <p><strong>Paradas:</strong> {data.numParadas === "0" ? "Não" : `${data.numParadas} parada(s)`}</p>
+                 {data.paradas && data.paradas.length > 0 && (
+                    <div className="pl-4 mt-2 space-y-2">
+                        {data.paradas.map((parada, index) => (
+                            <div key={index} className="border-l-2 pl-3">
+                                <p className="font-medium">Parada {index + 1}:</p>
+                                <p>{formatAddress(parada)}</p>
+                            </div>
+                        ))}
+                    </div>
+                )}
+                {data.infoComplementares && <p className="mt-2"><strong>Info Paradas:</strong> {data.infoComplementares}</p>}
               </div>
           </div>
             

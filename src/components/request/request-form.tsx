@@ -2,7 +2,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, Controller } from "react-hook-form";
+import { useForm, Controller, useFieldArray } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -28,9 +28,8 @@ import { PassengerFields } from "./passenger-fields";
 import { useData } from "@/contexts/data-context";
 import { IMaskInput } from "react-imask";
 import { RequestPreviewModal } from "./request-preview-modal";
-import type { Request } from "@/lib/data";
 import { generatePdf } from "@/lib/pdf-generator";
-
+import { AddressFields } from "./address-fields";
 
 export function RequestForm() {
   const { toast } = useToast();
@@ -49,23 +48,27 @@ export function RequestForm() {
       tipoChamado: "",
       justificativa: "",
       passageiros: [{ nome: "", telefone: "", cargo: "", cpf: "" }],
-      origem: "",
-      bairroOrigem: "",
-      cidadeOrigem: "Recife",
-      destino: "",
+      origem: { cep: "", logradouro: "", numero: "", complemento: "", bairro: "", cidade: "", uf: "" },
+      destino: { cep: "", logradouro: "", numero: "", complemento: "", bairro: "", cidade: "", uf: "" },
+      paradas: [],
       dataInicial: "",
       horaInicial: "",
       dataRetorno: "",
       horaRetorno: "",
       tipoViagem: undefined,
-      paradaTrajeto: undefined,
+      numParadas: "0",
       infoComplementares: "",
       protocolo: "",
     },
   });
+  
+  const { fields: paradaFields, append: appendParada, remove: removeParada } = useFieldArray({
+    control: form.control,
+    name: "paradas"
+  });
 
   const tipoChamado = form.watch("tipoChamado");
-  const paradaTrajeto = form.watch("paradaTrajeto");
+  const numParadas = form.watch("numParadas");
 
   useEffect(() => {
     const now = new Date();
@@ -82,6 +85,21 @@ export function RequestForm() {
     setMinDate(`${yyyy}-${mm}-${dd}`);
   }, []);
 
+  useEffect(() => {
+    const count = parseInt(numParadas, 10) || 0;
+    const currentCount = paradaFields.length;
+    if (count > currentCount) {
+        for (let i = currentCount; i < count; i++) {
+            appendParada({ cep: "", logradouro: "", numero: "", complemento: "", bairro: "", cidade: "", uf: "" });
+        }
+    } else if (count < currentCount) {
+        for (let i = currentCount - 1; i >= count; i--) {
+            removeParada(i);
+        }
+    }
+  }, [numParadas, appendParada, removeParada, paradaFields.length]);
+
+
   function onPreview(data: TransportRequestFormValues) {
     setPreviewData(data);
   }
@@ -95,7 +113,7 @@ export function RequestForm() {
       title: "Solicitação Enviada com Sucesso!",
       description: `Seu protocolo é: ${protocol}`,
       action: (
-        <Button variant="outline" size="sm" onClick={() => generatePdf({ ...previewData, id: '', protocolo: protocol, dataHoraSolicitacao: new Date().toISOString(), status: 'Em Aberto', assignedDriver: null })}>
+        <Button variant="outline" size="sm" onClick={() => generatePdf({ ...previewData, id: '', protocolo: protocol, dataHoraSolicitacao: new Date().toISOString(), status: 'Em Aberto', assignedDriver: null, cancellationReason: '' })}>
             <Download className="mr-2 h-4 w-4" />
             Baixar PDF
         </Button>
@@ -106,6 +124,7 @@ export function RequestForm() {
     setPreviewData(null);
     form.reset();
     form.setValue("passageiros", [{ nome: "", telefone: "", cargo: "", cpf: "" }]);
+    form.setValue("paradas", []);
   };
 
   return (
@@ -224,63 +243,55 @@ export function RequestForm() {
                 <CardHeader>
                   <CardTitle className="flex items-center text-lg gap-2"><Route className="text-primary"/>Dados da Viagem</CardTitle>
                 </CardHeader>
-                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-                    <FormField control={form.control} name="origem" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Origem da Demanda *</FormLabel>
-                        <FormControl><Input placeholder="Endereço de partida" {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-                    <FormField control={form.control} name="bairroOrigem" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Bairro da Origem *</FormLabel>
-                        <FormControl><Input placeholder="Bairro" {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-                    <FormField control={form.control} name="cidadeOrigem" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Cidade de Origem *</FormLabel>
-                        <FormControl><Input {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-                    <FormField control={form.control} name="destino" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Destino (e endereço final) *</FormLabel>
-                        <FormControl><Input placeholder="Endereço de destino" {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-                    <FormField control={form.control} name="dataInicial" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Data Inicial *</FormLabel>
-                        <FormControl><Input type="date" min={minDate} {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-                    <FormField control={form.control} name="horaInicial" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Hora Inicial *</FormLabel>
-                        <FormControl><Input type="time" {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-                    <FormField control={form.control} name="dataRetorno" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Data Prevista de Retorno *</FormLabel>
-                        <FormControl><Input type="date" min={minDate} {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-                    <FormField control={form.control} name="horaRetorno" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Hora Prevista de Retorno *</FormLabel>
-                        <FormControl><Input type="time" {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
+                <CardContent className="space-y-6">
+                    <AddressFields 
+                        control={form.control}
+                        setValue={form.setValue}
+                        errors={form.formState.errors}
+                        clearErrors={form.clearErrors}
+                        fieldName="origem"
+                        title="Endereço de Origem"
+                    />
+
+                    <AddressFields 
+                        control={form.control}
+                        setValue={form.setValue}
+                        errors={form.formState.errors}
+                        clearErrors={form.clearErrors}
+                        fieldName="destino"
+                        title="Endereço de Destino"
+                    />
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+                      <FormField control={form.control} name="dataInicial" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Data Inicial *</FormLabel>
+                          <FormControl><Input type="date" min={minDate} {...field} /></FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                      <FormField control={form.control} name="horaInicial" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Hora Inicial *</FormLabel>
+                          <FormControl><Input type="time" {...field} /></FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                      <FormField control={form.control} name="dataRetorno" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Data Prevista de Retorno *</FormLabel>
+                          <FormControl><Input type="date" min={minDate} {...field} /></FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                      <FormField control={form.control} name="horaRetorno" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Hora Prevista de Retorno *</FormLabel>
+                          <FormControl><Input type="time" {...field} /></FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                    </div>
                      <div className="md:col-span-2">
                         <FormField control={form.control} name="tipoViagem" render={({ field }) => (
                           <FormItem className="space-y-3">
@@ -302,31 +313,51 @@ export function RequestForm() {
                         )} />
                      </div>
                       <div className="md:col-span-2">
-                        <FormField control={form.control} name="paradaTrajeto" render={({ field }) => (
-                          <FormItem className="space-y-3">
-                            <FormLabel>Haverá parada durante o trajeto? *</FormLabel>
-                            <FormControl>
-                              <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex flex-col sm:flex-row sm:space-x-4 space-y-2 sm:space-y-0">
-                                <FormItem className="flex items-center space-x-2 space-y-0">
-                                  <FormControl><RadioGroupItem value="sim" /></FormControl>
-                                  <FormLabel className="font-normal">Sim</FormLabel>
+                        <FormField
+                            control={form.control}
+                            name="numParadas"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>Haverá parada durante o trajeto? *</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Selecione o número de paradas" />
+                                    </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                    <SelectItem value="0">Não</SelectItem>
+                                    <SelectItem value="1">1 parada</SelectItem>
+                                    <SelectItem value="2">2 paradas</SelectItem>
+                                    <SelectItem value="3">3 paradas</SelectItem>
+                                    <SelectItem value="4">4 paradas</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                <FormMessage />
                                 </FormItem>
-                                <FormItem className="flex items-center space-x-2 space-y-0">
-                                  <FormControl><RadioGroupItem value="nao" /></FormControl>
-                                  <FormLabel className="font-normal">Não</FormLabel>
-                                </FormItem>
-                              </RadioGroup>
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )} />
+                            )}
+                        />
                       </div>
-                      {paradaTrajeto === 'sim' && (
+                      
+                      {paradaFields.map((field, index) => (
+                          <div key={field.id} className="fade-in">
+                              <AddressFields
+                                  control={form.control}
+                                  setValue={form.setValue}
+                                  errors={form.formState.errors}
+                                  clearErrors={form.clearErrors}
+                                  fieldName={`paradas.${index}`}
+                                  title={`Endereço da Parada ${index + 1}`}
+                              />
+                          </div>
+                      ))}
+
+                      {parseInt(numParadas) > 0 && (
                         <div className="md:col-span-2 fade-in">
                           <FormField control={form.control} name="infoComplementares" render={({ field }) => (
                             <FormItem>
-                              <FormLabel>Informações Complementares *</FormLabel>
-                              <FormControl><Textarea placeholder="Descreva as paradas que serão realizadas durante o trajeto..." {...field} /></FormControl>
+                              <FormLabel>Informações Complementares sobre as paradas</FormLabel>
+                              <FormControl><Textarea placeholder="Descreva em ordem as paradas que serão realizadas durante o trajeto..." {...field} /></FormControl>
                               <FormMessage />
                             </FormItem>
                           )} />

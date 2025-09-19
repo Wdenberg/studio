@@ -1,4 +1,5 @@
 
+import type { Address } from './schemas';
 
 export const setores = [
     { value: "BPE", label: "BPE - BIBLIOTECA DO ESTADO" },
@@ -69,19 +70,18 @@ export interface Request {
     tipoChamado: string;
     justificativa?: string;
     passageiros: Passenger[];
-    origem: string;
-    bairroOrigem: string;
-    cidadeOrigem: string;
-    destino: string;
-dataInicial: string;
+    origem: Address;
+    destino: Address;
+    paradas?: Address[];
+    dataInicial: string;
     horaInicial: string;
     dataRetorno: string;
     horaRetorno: string;
     tipoViagem: 'Bate e volta' | 'Com pernoite';
-    paradaTrajeto: 'sim' | 'nao';
+    numParadas: string;
     infoComplementares?: string;
     assignedDriver: (Driver & { carModel: string; carPlate: string; }) | null;
-    cancellationReason?: string;
+    cancellationReason: string;
 }
 
 export const defaultDrivers: Omit<Driver, 'id' | 'vehicleId'>[] = [
