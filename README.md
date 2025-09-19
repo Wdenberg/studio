@@ -4,16 +4,23 @@ This is a comprehensive transport management application built with Next.js, des
 
 ## ✨ Key Features
 
-*   **AI-Powered Request Form**: A smart form for submitting transport requests. Users can describe their needs in natural language, and our Genkit-powered AI assistant will pre-fill the form fields, saving time and reducing errors.
+*   **Comprehensive Request Form**: An intuitive form for submitting transport requests, featuring:
+    *   Automatic address lookup via ZIP code (CEP) for origin, destination, and stops.
+    *   Dynamic fields for adding multiple stops to a route.
+    *   PDF generation of the submitted request for documentation.
 *   **Administrative Dashboard**: A central hub for administrators to:
-    *   View, filter, and manage all transport requests.
+    *   View, filter, and manage all transport requests, with visual banners for "Urgent" and "Future" requests.
     *   Assign available drivers to pending requests.
-    *   Add, view, and manage the list of drivers and their status (Available, On-Demand, On-Leave, etc.).
-    *   Monitor the real-time status of all vehicles in the fleet.
+    *   Manage drivers, including adding new drivers with photos and updating their status (Available, On-Leave, etc.).
+    *   Manage the vehicle fleet, with photo uploads and status monitoring (Available, In Use, In Maintenance).
+    *   Quickly view fleet and request statistics via summary cards.
+    *   Export request and trip history data to Excel (XLSX).
 *   **Driver Portal**: A personalized dashboard for drivers to:
     *   Log in and view their assigned routes and schedules.
     *   Manage the status of their current jobs (e.g., start, finish).
-*   **Real-time Updates**: The system uses a context-based approach to ensure data is synchronized across the application, providing real-time updates for request statuses, driver availability, and more.
+    *   Upon finishing a job, automatically open a Google Form for trip feedback.
+*   **Real-time Updates**: The system uses a context-based approach with Firebase to ensure data is synchronized across the application, providing real-time updates for request statuses, driver availability, and more.
+*   **Public Status Check**: Anyone with a protocol number can check the status of their transport request.
 *   **Modern, Responsive UI**: Built with shadcn/ui and Tailwind CSS, the interface is clean, modern, and fully responsive, offering a seamless experience on both desktop and mobile devices. Includes a dark/light mode theme toggle.
 
 ## 🚀 Tech Stack
@@ -22,7 +29,7 @@ This is a comprehensive transport management application built with Next.js, des
 *   **Language**: [TypeScript](https://www.typescriptlang.org/)
 *   **Styling**: [Tailwind CSS](https://tailwindcss.com/)
 *   **UI Components**: [shadcn/ui](https://ui.shadcn.com/)
-*   **Generative AI**: [Genkit](https://firebase.google.com/docs/genkit)
+*   **Database & Auth**: [Firebase](https://firebase.google.com/) (Firestore, Authentication, Storage)
 *   **Icons**: [Lucide React](https://lucide.dev/)
 *   **Form Management**: [React Hook Form](https://react-hook-form.com/)
 *   **Schema Validation**: [Zod](https://zod.dev/)
@@ -59,9 +66,3 @@ npm run dev
 ```
 
 This will run the app in development mode. Open [http://localhost:9002](http://localhost:9002) to view it in your browser. The page will reload when you make edits.
-
-To start the Genkit development service for the AI features, run:
-
-```bash
-npm run genkit:dev
-```
