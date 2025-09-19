@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -65,6 +64,7 @@ export function DriverRequests() {
     }
     refreshAuth();
     toast({ title: "Demanda finalizada com sucesso!" });
+    window.open('https://docs.google.com/forms/d/e/1FAIpQLScBJOwmvyzHmhBqpUT0gxGZn5KNT-0Cszk9dh4Dq3N3ZZ_bqw/viewform', '_blank');
   };
 
   const getStatusColor = (status: Request['status']) => {
@@ -142,5 +142,3 @@ export function DriverRequests() {
     </div>
   );
 }
-
-    
