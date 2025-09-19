@@ -26,23 +26,6 @@ interface DataContextType {
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
 
-const createUserOnce = async (email: string, password: string) => {
-    try {
-        // This is a simplified check. A more robust solution would involve a backend.
-        // We try to create the user, and if they already exist, we just catch the error and ignore it.
-        await createUserWithEmailAndPassword(auth, email, password);
-        console.log(`Successfully created auth user: ${email}`);
-    } catch (error: any) {
-        if (error.code === 'auth/email-already-in-use') {
-            // User already exists, which is fine for this setup function.
-            console.log(`Auth user ${email} already exists.`);
-        } else {
-            // For other errors, we should log them.
-            console.error(`Error during initial user creation for ${email}:`, error);
-        }
-    }
-};
-
 export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [requests, setRequests] = useState<Request[]>([]);
   const [drivers, setDrivers] = useState<Driver[]>([]);
@@ -50,39 +33,16 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isDataReady, setIsDataReady] = useState(false);
 
   useEffect(() => {
-    const initializeDataAndUsers = async () => {
+    const initializeData = async () => {
         try {
-            // Ensure admin user exists in Auth. This is safe to run multiple times.
-            await createUserOnce("admin@getra.pe.gov.br", "admin123");
-
-            // Setup Firestore listeners
             const unsubRequests = onSnapshot(collection(db, "requests"), (snapshot) => {
                 const requestsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as unknown as Request));
                 setRequests(requestsData);
             });
 
-            const unsubDrivers = onSnapshot(collection(db, "drivers"), async (snapshot) => {
+            const unsubDrivers = onSnapshot(collection(db, "drivers"), (snapshot) => {
                 const driversData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as unknown as Driver));
                 setDrivers(driversData);
-
-                if (snapshot.empty) {
-                     console.log("No drivers found, seeding default drivers...");
-                    for (const driver of defaultDrivers) {
-                        const { password, email, ...driverData } = driver;
-                         if (email && password) {
-                            try {
-                                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-                                const authUser = userCredential.user;
-                                const driverDocRef = doc(db, "drivers", authUser.uid);
-                                await setDoc(driverDocRef, { email, ...driverData });
-                            } catch (error: any) {
-                                if (error.code !== 'auth/email-already-in-use') {
-                                    console.error(`Failed to create default driver ${email}:`, error);
-                                }
-                            }
-                        }
-                    }
-                }
             });
 
             const unsubVehicles = onSnapshot(collection(db, "vehicles"), async (snapshot) => {
@@ -113,7 +73,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
     };
 
-    initializeDataAndUsers();
+    initializeData();
 
   }, []);
 
@@ -188,17 +148,14 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const newVehicleId = updatedDriverData.vehicleId;
 
     if (oldVehicleId !== newVehicleId) {
-      // If vehicle is being removed, set driver status to available
       if (newVehicleId === null || newVehicleId === undefined) {
         fullUpdateData.status = 'Disponível';
       }
       
-      // Unassign old vehicle
       if (oldVehicleId) {
         const oldVehicleRef = doc(db, "vehicles", oldVehicleId);
         batch.update(oldVehicleRef, { driverId: null, status: 'Disponível' });
       }
-      // Assign new vehicle
       if (newVehicleId) {
         const newVehicleRef = doc(db, "vehicles", newVehicleId);
         batch.update(newVehicleRef, { driverId: id, status: 'Em Uso' });
@@ -273,3 +230,5 @@ export const useData = () => {
   }
   return context;
 };
+
+    
