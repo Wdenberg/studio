@@ -22,7 +22,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { transportRequestSchema, type TransportRequestFormValues } from "@/lib/schemas";
 import { setores, tipoChamadoOptions } from "@/lib/data";
-import { AlertTriangle, ClipboardList, User, Route, Receipt, Eraser, Send, Users, Download } from "lucide-react";
+import { AlertTriangle, ClipboardList, User, Route, Receipt, Eraser, Send, Users, Download, Info } from "lucide-react";
 import React, { useState, useEffect } from "react";
 import { PassengerFields } from "./passenger-fields";
 import { useData } from "@/contexts/data-context";
@@ -137,6 +137,18 @@ export function RequestForm() {
           </CardTitle>
         </CardHeader>
         <CardContent>
+          <Alert variant="default" className="mb-6">
+            <Info className="h-4 w-4" />
+            <AlertTitle>Termos de Uso do Transporte</AlertTitle>
+            <AlertDescription>
+                <p className="mb-2">As solicitações de transporte de passageiros devem seguir as orientações abaixo:</p>
+                <ul className="list-disc list-inside space-y-1">
+                    <li>Solicitações para viagens acima de 250 km ou que necessitem de pernoite fora da Região Metropolitana do Recife, devem ser solicitadas com, no mínimo, 36 horas de antecedência. Considerando que viagens às segundas-feiras devem ser feitas até a quinta-feira da semana anterior.</li>
+                    <li>Solicitações para viagens interestaduais, deverão ser feitas com, no mínimo, 72 horas de antecedência, para que haja o planejamento antecipado da demanda e a definição do melhor formato de transporte.</li>
+                </ul>
+            </AlertDescription>
+          </Alert>
+
           {isTimeRestricted && (
             <Alert variant="default" className="mb-6 bg-yellow-50 dark:bg-yellow-900/30 border-yellow-400 dark:border-yellow-600">
               <AlertTriangle className="h-4 w-4 !text-yellow-600 dark:!text-yellow-400" />
@@ -399,3 +411,5 @@ export function RequestForm() {
     </div>
   );
 }
+
+    
