@@ -82,7 +82,7 @@ export interface Request {
     numParadas: string;
     infoComplementares?: string;
     assignedDriver: (Driver & { carModel: string; carPlate: string; }) | null;
-    cancellationReason: string;
+    cancellationReason?: string;
 }
 
 export const defaultDrivers: Omit<Driver, 'id' | 'vehicleId'>[] = [

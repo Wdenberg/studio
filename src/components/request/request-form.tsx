@@ -143,6 +143,7 @@ export function RequestForm() {
             <AlertDescription>
                 <p className="mb-2">As solicitações de transporte de passageiros devem seguir as orientações abaixo:</p>
                 <ul className="list-disc list-inside space-y-1">
+                    <li>As solicitações de demandas deverão ser solicitadas até as 13 horas do dia anterior</li>
                     <li>Solicitações para viagens acima de 250 km ou que necessitem de pernoite fora da Região Metropolitana do Recife, devem ser solicitadas com, no mínimo, 36 horas de antecedência. Considerando que viagens às segundas-feiras devem ser feitas até a quinta-feira da semana anterior.</li>
                     <li>Solicitações para viagens interestaduais, deverão ser feitas com, no mínimo, 72 horas de antecedência, para que haja o planejamento antecipado da demanda e a definição do melhor formato de transporte.</li>
                 </ul>

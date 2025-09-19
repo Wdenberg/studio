@@ -15,7 +15,7 @@ interface DataContextType {
   requests: Request[];
   drivers: Driver[];
   vehicles: Vehicle[];
-  addRequest: (request: Omit<Request, 'id' | 'protocolo' | 'dataHoraSolicitacao' | 'status' | 'assignedDriver'>) => Promise<string>;
+  addRequest: (request: Omit<Request, 'id' | 'protocolo' | 'dataHoraSolicitacao' | 'status' | 'assignedDriver' | 'cancellationReason'>) => Promise<string>;
   updateRequest: (id: string, updatedRequest: Partial<Request>) => void;
   deleteRequest: (id: string) => Promise<void>;
   addDriver: (driver: Omit<Driver, 'id'>, password: string, photoFile?: File) => Promise<void>;
@@ -80,7 +80,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   }, []);
 
-  const addRequest = async (requestData: Omit<Request, 'id' | 'protocolo' | 'dataHoraSolicitacao' | 'status' | 'assignedDriver'>) => {
+  const addRequest = async (requestData: Omit<Request, 'id' | 'protocolo' | 'dataHoraSolicitacao' | 'status' | 'assignedDriver' | 'cancellationReason'>) => {
     const now = new Date();
     const month = String(now.getMonth() + 1).padStart(2, '0');
     const year = now.getFullYear();
@@ -93,6 +93,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         dataHoraSolicitacao: now.toISOString(),
         status: 'Em Aberto' as const,
         assignedDriver: null,
+        cancellationReason: '',
     };
     
     await addDoc(collection(db, "requests"), newRequest);
