@@ -164,7 +164,6 @@ export function EditDriverModal({ isOpen, onClose, driver }: EditDriverModalProp
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="" disabled>Nenhum</SelectItem>
                       {availableVehicles.map(v => (
                         <SelectItem key={v.id} value={v.id}>
                           {v.model} ({v.plate})
@@ -194,3 +193,5 @@ export function EditDriverModal({ isOpen, onClose, driver }: EditDriverModalProp
     </Dialog>
   );
 }
+
+    
