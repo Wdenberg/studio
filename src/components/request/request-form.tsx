@@ -90,7 +90,7 @@ export function RequestForm() {
     const currentCount = paradaFields.length;
     if (count > currentCount) {
         for (let i = currentCount; i < count; i++) {
-            appendParada({ cep: "", logradouro: "", numero: "", complemento: "", bairro: "", cidade: "", uf: "" });
+            appendParada({ cep: "", logradouro: "", numero: "", complemento: "", bairro: "", cidade: "", uf: "" }, { shouldFocus: false });
         }
     } else if (count < currentCount) {
         for (let i = currentCount - 1; i >= count; i--) {
