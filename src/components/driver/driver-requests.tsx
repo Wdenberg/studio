@@ -11,6 +11,16 @@ import { Check, Play, CalendarX2, Hand } from "lucide-react";
 import type { Request } from "@/lib/data";
 import { useToast } from "@/hooks/use-toast";
 import { formatPhone } from "@/lib/utils";
+import type { Address } from "@/lib/schemas";
+
+
+const formatAddress = (address: Address) => {
+    if (!address?.logradouro) return "Endereço não preenchido";
+    let fullAddress = `${address.logradouro}, ${address.numero}`;
+    if (address.complemento) fullAddress += ` - ${address.complemento}`;
+    fullAddress += ` - ${address.bairro}, ${address.cidade} - ${address.uf}`;
+    return fullAddress;
+}
 
 export function DriverRequests() {
   const { requests, updateRequest, updateDriver, updateVehicle } = useData();
@@ -104,10 +114,10 @@ export function DriverRequests() {
                  </ul>
             </div>
             <div>
-                <p><strong>Data:</strong> {new Date(request.dataInicial).toLocaleDateString('pt-BR')} às {request.horaInicial}</p>
-                <p><strong>Origem:</strong> {request.origem}, {request.bairroOrigem}</p>
-                <p><strong>Destino:</strong> {request.destino}</p>
-                <p><strong>Retorno:</strong> {new Date(request.dataRetorno).toLocaleDateString('pt-BR')} às {request.horaRetorno}</p>
+                <p><strong>Data:</strong> {new Date(request.dataInicial + 'T00:00:00').toLocaleDateString('pt-BR')} às {request.horaInicial}</p>
+                <p><strong>Origem:</strong> {formatAddress(request.origem)}</p>
+                <p><strong>Destino:</strong> {formatAddress(request.destino)}</p>
+                <p><strong>Retorno:</strong> {new Date(request.dataRetorno + 'T00:00:00').toLocaleDateString('pt-BR')} às {request.horaRetorno}</p>
             </div>
           </CardContent>
           <CardFooter className="flex justify-end gap-2">
@@ -132,3 +142,5 @@ export function DriverRequests() {
     </div>
   );
 }
+
+    

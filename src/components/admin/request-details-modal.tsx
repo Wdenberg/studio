@@ -23,11 +23,20 @@ import {
 } from "@/components/ui/alert-dialog";
 import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
 import { Label } from "../ui/label";
+import type { Address } from "@/lib/schemas";
 
 
 interface RequestDetailsModalProps {
   request: Request | null;
   onClose: () => void;
+}
+
+const formatAddress = (address: Address) => {
+    if (!address?.logradouro) return "Endereço não preenchido";
+    let fullAddress = `${address.logradouro}, ${address.numero}`;
+    if (address.complemento) fullAddress += ` - ${address.complemento}`;
+    fullAddress += ` - ${address.bairro}, ${address.cidade} - ${address.uf}, ${address.cep}`;
+    return fullAddress;
 }
 
 export function RequestDetailsModal({ request, onClose }: RequestDetailsModalProps) {
@@ -163,15 +172,27 @@ export function RequestDetailsModal({ request, onClose }: RequestDetailsModalPro
             </div>
              <div className="space-y-2">
                 <h4 className="font-semibold flex items-center gap-2"><Route/>Viagem</h4>
-                <p className="text-sm"><strong>Origem:</strong> {request.origem}, {request.bairroOrigem}, {request.cidadeOrigem}</p>
-                <p className="text-sm"><strong>Destino:</strong> {request.destino}</p>
-                <p className="text-sm"><strong>Saída:</strong> {new Date(request.dataInicial).toLocaleDateString('pt-BR')} às {request.horaInicial}</p>
-                <p className="text-sm"><strong>Retorno:</strong> {new Date(request.dataRetorno).toLocaleDateString('pt-BR')} às {request.horaRetorno}</p>
+                <p className="text-sm"><strong>Origem:</strong> {formatAddress(request.origem)}</p>
+                <p className="text-sm"><strong>Destino:</strong> {formatAddress(request.destino)}</p>
+                <p className="text-sm"><strong>Saída:</strong> {new Date(request.dataInicial + 'T00:00:00').toLocaleDateString('pt-BR')} às {request.horaInicial}</p>
+                <p className="text-sm"><strong>Retorno:</strong> {new Date(request.dataRetorno + 'T00:00:00').toLocaleDateString('pt-BR')} às {request.horaRetorno}</p>
                 <p className="text-sm"><strong>Tipo Viagem:</strong> {request.tipoViagem}</p>
-                <p className="text-sm"><strong>Paradas:</strong> {request.paradaTrajeto}</p>
+                <p className="text-sm"><strong>Paradas:</strong> {request.numParadas === "0" ? "Não" : `${request.numParadas} parada(s)`}</p>
                 {request.infoComplementares && <p className="text-sm"><strong>Info Paradas:</strong> {request.infoComplementares}</p>}
             </div>
           </div>
+           {request.paradas && request.paradas.length > 0 && (
+              <div>
+                  <h4 className="font-semibold flex items-center gap-2 mb-2"><Route/>Roteiro de Paradas</h4>
+                   <div className="space-y-2">
+                      {request.paradas.map((parada, index) => (
+                          <div key={index} className="text-sm bg-muted/50 p-2 rounded-md">
+                              <p><strong>Parada {index + 1}:</strong> {formatAddress(parada)}</p>
+                          </div>
+                      ))}
+                  </div>
+              </div>
+            )}
           <div>
             <h4 className="font-semibold flex items-center gap-2 mb-2"><Users/>Passageiros</h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -278,3 +299,5 @@ export function RequestDetailsModal({ request, onClose }: RequestDetailsModalPro
     </Dialog>
   );
 }
+
+    

@@ -11,6 +11,15 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Search, Info, User, Route, Users, AlertCircle, FileX2, Car } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import { formatCpf, formatPhone } from '@/lib/utils';
+import type { Address } from '@/lib/schemas';
+
+const formatAddress = (address: Address) => {
+    if (!address?.logradouro) return "Endereço não preenchido";
+    let fullAddress = `${address.logradouro}, ${address.numero}`;
+    if (address.complemento) fullAddress += ` - ${address.complemento}`;
+    fullAddress += ` - ${address.bairro}, ${address.cidade} - ${address.uf}, ${address.cep}`;
+    return fullAddress;
+}
 
 export function StatusCheck() {
   const [protocol, setProtocol] = useState('');
@@ -94,8 +103,8 @@ export function StatusCheck() {
                   <div className="space-y-2">
                       <h4 className="font-semibold flex items-center gap-2 text-lg"><Route/>Viagem</h4>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-1 text-sm bg-muted/50 p-4 rounded-md">
-                        <p><strong>Origem:</strong> {searchResult.origem}, {searchResult.bairroOrigem}</p>
-                        <p><strong>Destino:</strong> {searchResult.destino}</p>
+                        <p><strong>Origem:</strong> {formatAddress(searchResult.origem)}</p>
+                        <p><strong>Destino:</strong> {formatAddress(searchResult.destino)}</p>
                         <p><strong>Saída:</strong> {new Date(searchResult.dataInicial + 'T00:00:00').toLocaleDateString('pt-BR')} às {searchResult.horaInicial}</p>
                         <p><strong>Retorno:</strong> {new Date(searchResult.dataRetorno + 'T00:00:00').toLocaleDateString('pt-BR')} às {searchResult.horaRetorno}</p>
                       </div>
@@ -129,3 +138,5 @@ export function StatusCheck() {
     </div>
   );
 }
+
+    

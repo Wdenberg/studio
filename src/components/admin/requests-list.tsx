@@ -137,29 +137,45 @@ export function RequestsList() {
         </div>
 
         <div className="space-y-4">
-            {filteredRequests.length > 0 ? filteredRequests.map((request) => (
-            <Card key={request.id} className="hover:bg-muted/50 transition-colors">
-                <CardContent className="p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                <div className="flex-1">
-                    <div className="flex flex-wrap items-center gap-3 mb-2">
-                        <h4 className="font-semibold">Protocolo: {request.protocolo}</h4>
-                        <Badge className={`${getStatusColor(request.status)} shrink-0`}>{request.status}</Badge>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                    <p><strong>Solicitante:</strong> {request.nomeSolicitante}</p>
-                    <p><strong>Setor:</strong> {request.setor}</p>
-                    <p><strong>Viagem:</strong> {new Date(request.dataInicial).toLocaleDateString('pt-BR')} {request.horaInicial}</p>
-                    <p><strong>Origem:</strong> {request.origem}</p>
-                    <p><strong>Destino:</strong> {request.destino}</p>
-                    <p><strong>Motorista:</strong> {request.assignedDriver?.name || 'N/A'}</p>
-                    </div>
-                </div>
-                <Button variant="default" size="sm" onClick={() => setSelectedRequest(request)} className="w-full md:w-auto">
-                    <Eye className="mr-2 h-4 w-4" /> Verificar
-                </Button>
-                </CardContent>
-            </Card>
-            )) : (
+            {filteredRequests.length > 0 ? filteredRequests.map((request) => {
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                // The request.dataInicial is 'YYYY-MM-DD', which when passed to new Date() can have timezone issues.
+                // By appending T00:00:00, we ensure it's parsed as local time at midnight.
+                const requestDate = new Date(request.dataInicial + 'T00:00:00');
+
+                let dateBanner = null;
+                if (requestDate.getTime() === today.getTime()) {
+                    dateBanner = <Badge className="bg-red-600 hover:bg-red-700 text-white shrink-0">Urgente</Badge>;
+                } else if (requestDate > today) {
+                    dateBanner = <Badge className="bg-green-600 hover:bg-green-700 text-white shrink-0">Agendamento Futuro</Badge>;
+                }
+
+                return (
+                    <Card key={request.id} className="hover:bg-muted/50 transition-colors">
+                        <CardContent className="p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div className="flex-1">
+                            <div className="flex flex-wrap items-center gap-3 mb-2">
+                                <h4 className="font-semibold">Protocolo: {request.protocolo}</h4>
+                                <Badge className={`${getStatusColor(request.status)} shrink-0`}>{request.status}</Badge>
+                                {dateBanner}
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                            <p><strong>Solicitante:</strong> {request.nomeSolicitante}</p>
+                            <p><strong>Setor:</strong> {request.setor}</p>
+                            <p><strong>Viagem:</strong> {new Date(request.dataInicial + 'T00:00:00').toLocaleDateString('pt-BR')} {request.horaInicial}</p>
+                            <p><strong>Origem:</strong> {request.origem.logradouro}</p>
+                            <p><strong>Destino:</strong> {request.destino.logradouro}</p>
+                            <p><strong>Motorista:</strong> {request.assignedDriver?.name || 'N/A'}</p>
+                            </div>
+                        </div>
+                        <Button variant="default" size="sm" onClick={() => setSelectedRequest(request)} className="w-full md:w-auto">
+                            <Eye className="mr-2 h-4 w-4" /> Verificar
+                        </Button>
+                        </CardContent>
+                    </Card>
+                );
+            }) : (
                 <div className="text-center py-8 text-muted-foreground">
                     <ClipboardList className="mx-auto h-12 w-12" />
                     <p className="mt-4">Nenhuma solicitação encontrada com os filtros atuais.</p>
@@ -207,3 +223,5 @@ export function RequestsList() {
     </div>
   );
 }
+
+    

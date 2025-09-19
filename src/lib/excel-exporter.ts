@@ -1,6 +1,15 @@
 
 import * as XLSX from 'xlsx';
 import type { Request } from './data';
+import type { Address } from './schemas';
+
+const formatAddress = (address: Address) => {
+    if (!address?.logradouro) return "N/A";
+    let fullAddress = `${address.logradouro}, ${address.numero}`;
+    if (address.complemento) fullAddress += ` - ${address.complemento}`;
+    fullAddress += `, ${address.bairro}, ${address.cidade} - ${address.uf}`;
+    return fullAddress;
+}
 
 export const exportToExcel = (requests: Request[]) => {
   // Flatten the data
@@ -15,14 +24,14 @@ export const exportToExcel = (requests: Request[]) => {
       'Setor': req.setor,
       'Tipo Chamado': req.tipoChamado,
       'Justificativa': req.justificativa,
-      'Origem': `${req.origem}, ${req.bairroOrigem}, ${req.cidadeOrigem}`,
-      'Destino': req.destino,
+      'Origem': formatAddress(req.origem),
+      'Destino': formatAddress(req.destino),
       'Data Saída': new Date(req.dataInicial + 'T00:00:00').toLocaleDateString('pt-BR'),
       'Hora Saída': req.horaInicial,
       'Data Retorno': new Date(req.dataRetorno + 'T00:00:00').toLocaleDateString('pt-BR'),
       'Hora Retorno': req.horaRetorno,
       'Tipo Viagem': req.tipoViagem,
-      'Paradas': req.paradaTrajeto,
+      'Nº Paradas': req.numParadas,
       'Info Paradas': req.infoComplementares,
       'Motorista': req.assignedDriver?.name,
       'Veículo': req.assignedDriver ? `${req.assignedDriver.carModel} (${req.assignedDriver.carPlate})` : '',
@@ -55,7 +64,7 @@ export const exportToExcel = (requests: Request[]) => {
     { wch: 15 }, // Data Retorno
     { wch: 10 }, // Hora Retorno
     { wch: 15 }, // Tipo Viagem
-    { wch: 10 }, // Paradas
+    { wch: 10 }, // Nº Paradas
     { wch: 40 }, // Info Paradas
     { wch: 30 }, // Motorista
     { wch: 30 }, // Veículo
@@ -68,3 +77,5 @@ export const exportToExcel = (requests: Request[]) => {
   
   XLSX.writeFile(workbook, `GETRA_Solicitacoes_${new Date().toISOString().split('T')[0]}.xlsx`);
 };
+
+    
