@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { useData } from "@/contexts/data-context";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Car, Edit, PlusCircle, Trash2, User } from "lucide-react";
+import { Car, Edit, PlusCircle, Trash2, User, Wrench, CheckCircle, Truck } from "lucide-react";
 import type { Vehicle } from "@/lib/data";
 import { Button } from "../ui/button";
 import { AddVehicleModal } from "./add-vehicle-modal";
@@ -29,6 +29,15 @@ export function VehiclesList() {
   const { toast } = useToast();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingVehicle, setEditingVehicle] = useState<Vehicle | null>(null);
+
+  const vehicleStats = useMemo(() => {
+    const total = vehicles.length;
+    const available = vehicles.filter(v => v.status === 'Disponível').length;
+    const inUse = vehicles.filter(v => v.status === 'Em Uso').length;
+    const inMaintenance = vehicles.filter(v => v.status === 'Em Manutenção').length;
+    return { total, available, inUse, inMaintenance };
+  }, [vehicles]);
+
 
   const vehiclesWithDriver = useMemo(() => {
     return vehicles.map(vehicle => {
@@ -69,7 +78,51 @@ export function VehiclesList() {
 
 
   return (
-    <>
+    <div className="space-y-6">
+    {/* Stats Cards */}
+    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Carros Cadastrados</CardTitle>
+                <Car className="h-5 w-5 text-blue-500" />
+            </CardHeader>
+            <CardContent>
+                <div className="text-2xl font-bold">{vehicleStats.total}</div>
+                <p className="text-xs text-muted-foreground">Total de veículos na frota</p>
+            </CardContent>
+        </Card>
+        <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Veículos Disponíveis</CardTitle>
+                <CheckCircle className="h-5 w-5 text-green-500" />
+            </CardHeader>
+            <CardContent>
+                <div className="text-2xl font-bold">{vehicleStats.available}</div>
+                 <p className="text-xs text-muted-foreground">Prontos para novas demandas</p>
+            </CardContent>
+        </Card>
+        <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Veículos em Manutenção</CardTitle>
+                <Wrench className="h-5 w-5 text-red-500" />
+            </CardHeader>
+            <CardContent>
+                <div className="text-2xl font-bold">{vehicleStats.inMaintenance}</div>
+                <p className="text-xs text-muted-foreground">Temporariamente indisponíveis</p>
+            </CardContent>
+        </Card>
+        <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Veículos em Uso</CardTitle>
+                <Truck className="h-5 w-5 text-yellow-500" />
+            </CardHeader>
+            <CardContent>
+                <div className="text-2xl font-bold">{vehicleStats.inUse}</div>
+                <p className="text-xs text-muted-foreground">Atualmente em demandas</p>
+            </CardContent>
+        </Card>
+    </div>
+
     <Card>
       <CardHeader className="flex-col sm:flex-row justify-between sm:items-center gap-4">
         <div>
@@ -152,6 +205,6 @@ export function VehiclesList() {
             vehicle={editingVehicle}
         />
     )}
-    </>
+    </div>
   );
 }
