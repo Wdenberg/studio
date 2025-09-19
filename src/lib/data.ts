@@ -43,6 +43,7 @@ export interface Vehicle {
     plate: string;
     status: 'Disponível' | 'Em Uso' | 'Em Manutenção';
     driverId?: string | null;
+    photoURL?: string;
 }
 
 

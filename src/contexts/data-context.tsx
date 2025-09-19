@@ -20,8 +20,8 @@ interface DataContextType {
   addDriver: (driver: Omit<Driver, 'id'>, password: string, photoFile?: File) => Promise<void>;
   updateDriver: (id: string, updatedDriver: Partial<Driver>, newPassword?: string, photoFile?: File) => Promise<void>;
   deleteDriver: (id: string) => Promise<void>;
-  addVehicle: (vehicle: Omit<Vehicle, 'id'>) => Promise<void>;
-  updateVehicle: (id: string, updatedVehicle: Partial<Vehicle>) => Promise<void>;
+  addVehicle: (vehicle: Omit<Vehicle, 'id'>, photoFile?: File) => Promise<void>;
+  updateVehicle: (id: string, updatedVehicle: Partial<Vehicle>, photoFile?: File) => Promise<void>;
   deleteVehicle: (id: string) => Promise<void>;
   isDataReady: boolean;
 }
@@ -221,26 +221,82 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const deleteDriver = async (id: string) => {
     const driverDocRef = doc(db, "drivers", id);
-    // Note: Deleting a Firebase Auth user is a privileged operation
-    // and should be handled by a backend function for security.
-    // We are deleting only the Firestore record here.
+    const driverDoc = await getDoc(driverDocRef);
+    if (!driverDoc.exists()) return;
+    const driverData = driverDoc.data() as Driver;
+
+    // Delete photo from storage if it exists
+    if (driverData.photoURL) {
+      try {
+        const photoRef = ref(storage, driverData.photoURL);
+        await deleteObject(photoRef);
+      } catch (error: any) {
+        if (error.code !== 'storage/object-not-found') {
+          console.error("Error deleting driver photo:", error);
+        }
+      }
+    }
+    
     await deleteDoc(driverDocRef);
     // In a real app, you would also call a cloud function to delete the auth user.
     // e.g., https.onCall(data => deleteAuthUser(data.uid))
   };
 
-  const addVehicle = async (vehicle: Omit<Vehicle, 'id'>) => {
-      await addDoc(collection(db, "vehicles"), vehicle);
+  const addVehicle = async (vehicle: Omit<Vehicle, 'id'>, photoFile?: File) => {
+      const docRef = doc(collection(db, "vehicles"));
+      let photoURL = '';
+      if(photoFile) {
+        const storageRef = ref(storage, `vehicles/${docRef.id}/${photoFile.name}`);
+        const snapshot = await uploadBytes(storageRef, photoFile);
+        photoURL = await getDownloadURL(snapshot.ref);
+      }
+      await setDoc(docRef, {...vehicle, photoURL});
   }
 
-  const updateVehicle = async (id: string, updatedVehicle: Partial<Vehicle>) => {
-      const vehicleDoc = doc(db, "vehicles", id);
-      await updateDoc(vehicleDoc, updatedVehicle);
+  const updateVehicle = async (id: string, updatedVehicleData: Partial<Vehicle>, photoFile?: File) => {
+      const vehicleDocRef = doc(db, "vehicles", id);
+      const fullUpdateData = { ...updatedVehicleData };
+
+      if (photoFile) {
+        const vehicleDoc = await getDoc(vehicleDocRef);
+        const originalVehicleData = vehicleDoc.data() as Vehicle;
+
+        const storageRef = ref(storage, `vehicles/${id}/${photoFile.name}`);
+        const snapshot = await uploadBytes(storageRef, photoFile);
+        fullUpdateData.photoURL = await getDownloadURL(snapshot.ref);
+
+        if (originalVehicleData.photoURL) {
+            try {
+                const oldPhotoRef = ref(storage, originalVehicleData.photoURL);
+                await deleteObject(oldPhotoRef);
+            } catch (error: any) {
+                if (error.code !== 'storage/object-not-found') {
+                    console.warn("Could not delete old vehicle photo:", error);
+                }
+            }
+        }
+    }
+      await updateDoc(vehicleDocRef, fullUpdateData);
   }
 
   const deleteVehicle = async (id: string) => {
-      const vehicleDoc = doc(db, "vehicles", id);
-      await deleteDoc(vehicleDoc);
+      const vehicleDocRef = doc(db, "vehicles", id);
+      const vehicleDoc = await getDoc(vehicleDocRef);
+      if (!vehicleDoc.exists()) return;
+      const vehicleData = vehicleDoc.data() as Vehicle;
+
+      if (vehicleData.photoURL) {
+          try {
+              const photoRef = ref(storage, vehicleData.photoURL);
+              await deleteObject(photoRef);
+          } catch (error: any) {
+              if (error.code !== 'storage/object-not-found') {
+                  console.error("Error deleting vehicle photo:", error);
+              }
+          }
+      }
+
+      await deleteDoc(vehicleDocRef);
   }
 
   const value = { requests, drivers, vehicles, addRequest, updateRequest, deleteRequest, addDriver, updateDriver, deleteDriver, addVehicle, updateVehicle, deleteVehicle, isDataReady };

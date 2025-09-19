@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -14,12 +14,14 @@ import { useData } from "@/contexts/data-context";
 import { useToast } from "@/hooks/use-toast";
 import { Save } from "lucide-react";
 import type { Vehicle, Driver } from "@/lib/data";
+import Image from "next/image";
 
 const editVehicleSchema = z.object({
   model: z.string().min(1, "Modelo é obrigatório"),
   plate: z.string().min(1, "Placa é obrigatória"),
   status: z.enum(['Disponível', 'Em Uso', 'Em Manutenção']),
   driverId: z.string().optional().nullable(),
+  photo: z.any().optional(),
 }).superRefine((data, ctx) => {
     if (data.status === 'Disponível' && data.driverId) {
         ctx.addIssue({
@@ -48,13 +50,12 @@ interface EditVehicleModalProps {
 export function EditVehicleModal({ isOpen, onClose, vehicle }: EditVehicleModalProps) {
   const { drivers, updateVehicle, updateDriver } = useData();
   const { toast } = useToast();
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
 
   const form = useForm<EditVehicleFormValues>({
     resolver: zodResolver(editVehicleSchema),
   });
   
-  const currentDriverId = form.watch('driverId');
-
   useEffect(() => {
     if (vehicle) {
       form.reset({
@@ -62,31 +63,44 @@ export function EditVehicleModal({ isOpen, onClose, vehicle }: EditVehicleModalP
         plate: vehicle.plate,
         status: vehicle.status,
         driverId: vehicle.driverId || null,
+        photo: null,
       });
+      setPhotoPreview(vehicle.photoURL || null);
     }
   }, [vehicle, form, isOpen]);
   
-  // When status changes, adjust driverId if necessary
   useEffect(() => {
-    const status = form.watch('status');
-    if (status !== 'Em Uso') {
-      form.setValue('driverId', null);
+    const subscription = form.watch((value, { name }) => {
+        if (name === 'status' && value.status !== 'Em Uso') {
+            form.setValue('driverId', null);
+        }
+    })
+    return () => subscription.unsubscribe()
+  }, [form]);
+
+  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      setPhotoPreview(URL.createObjectURL(file));
+      form.setValue("photo", file);
     }
-  }, [form.watch('status'), form]);
+  };
 
 
   async function onSubmit(data: EditVehicleFormValues) {
     try {
-      const updatedVehicle: Partial<Vehicle> = { ...data };
+      const { photo, ...vehicleData } = data;
+      const updatedVehicle: Partial<Vehicle> = { ...vehicleData };
 
-      await updateVehicle(vehicle.id, updatedVehicle);
+      await updateVehicle(vehicle.id, updatedVehicle, photo);
 
       const oldDriverId = vehicle.driverId;
       const newDriverId = updatedVehicle.driverId;
 
       if (oldDriverId !== newDriverId) {
         if (oldDriverId) {
-          await updateDriver(oldDriverId, { vehicleId: null });
+          const oldDriver = drivers.find(d => d.id === oldDriverId);
+          if (oldDriver) await updateDriver(oldDriverId, { vehicleId: null });
         }
         if (newDriverId) {
           await updateDriver(newDriverId, { vehicleId: vehicle.id });
@@ -108,14 +122,19 @@ export function EditVehicleModal({ isOpen, onClose, vehicle }: EditVehicleModalP
   }
 
   const availableDrivers = useMemo(() => 
-    // Only show drivers who are unassigned, or the driver currently assigned to THIS vehicle
     drivers.filter(d => !d.vehicleId || d.vehicleId === vehicle.id),
     [drivers, vehicle]
   );
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[425px]">
+    <Dialog open={isOpen} onOpenChange={(open) => {
+        if (!open) {
+            form.reset();
+            setPhotoPreview(null);
+        }
+        onClose();
+    }}>
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Editar Veículo</DialogTitle>
           <DialogDescription>
@@ -124,6 +143,32 @@ export function EditVehicleModal({ isOpen, onClose, vehicle }: EditVehicleModalP
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
+             <FormField
+              control={form.control}
+              name="photo"
+              render={({ field }) => (
+                <FormItem className="flex flex-col items-center">
+                  <FormLabel>Foto do Veículo</FormLabel>
+                   <div className="w-full h-40 rounded-md bg-muted flex items-center justify-center overflow-hidden relative">
+                      {photoPreview ? (
+                        <Image src={photoPreview} alt="Preview" layout="fill" className="object-cover" />
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Sem Foto</span>
+                      )}
+                    </div>
+                  <FormControl>
+                    <Input 
+                      type="file" 
+                      accept="image/*" 
+                      className="text-sm file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90" 
+                      onChange={handlePhotoChange}
+                    />
+                  </FormControl>
+                   <FormDescription>Selecione uma nova imagem para alterar a atual.</FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <FormField control={form.control} name="model" render={({ field }) => (
               <FormItem><FormLabel>Modelo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
             )} />
@@ -179,4 +224,3 @@ export function EditVehicleModal({ isOpen, onClose, vehicle }: EditVehicleModalP
     </Dialog>
   );
 }
-    
