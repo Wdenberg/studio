@@ -3,10 +3,12 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { collection, getDocs, addDoc, updateDoc, doc, onSnapshot, query, writeBatch, setDoc, getDoc, deleteDoc } from "firebase/firestore";
-import { db, auth } from '@/lib/firebase';
+import { db, auth, storage } from '@/lib/firebase';
 import type { Request, Driver, Vehicle } from '@/lib/data';
-import { defaultDrivers, defaultVehicles } from '@/lib/data';
+import { defaultVehicles } from '@/lib/data';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, updateEmail, updatePassword, deleteUser } from 'firebase/auth';
+import { ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
+
 
 interface DataContextType {
   requests: Request[];
@@ -15,8 +17,8 @@ interface DataContextType {
   addRequest: (request: Omit<Request, 'id' | 'protocolo' | 'dataHoraSolicitacao' | 'status' | 'assignedDriver'>) => Promise<string>;
   updateRequest: (id: string, updatedRequest: Partial<Request>) => void;
   deleteRequest: (id: string) => Promise<void>;
-  addDriver: (driver: Omit<Driver, 'id'>, password: string) => Promise<void>;
-  updateDriver: (id: string, updatedDriver: Partial<Driver>, newPassword?: string) => Promise<void>;
+  addDriver: (driver: Omit<Driver, 'id'>, password: string, photoFile?: File) => Promise<void>;
+  updateDriver: (id: string, updatedDriver: Partial<Driver>, newPassword?: string, photoFile?: File) => Promise<void>;
   deleteDriver: (id: string) => Promise<void>;
   addVehicle: (vehicle: Omit<Vehicle, 'id'>) => Promise<void>;
   updateVehicle: (id: string, updatedVehicle: Partial<Vehicle>) => Promise<void>;
@@ -106,7 +108,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       await deleteDoc(requestDoc);
   }
 
-  const addDriver = async (driver: Omit<Driver, 'id'>, password: string) => {
+  const addDriver = async (driver: Omit<Driver, 'id'>, password: string, photoFile?: File) => {
     if (!driver.email) throw new Error("Email é obrigatório para criar um motorista.");
 
     const batch = writeBatch(db);
@@ -116,7 +118,15 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const authUser = userCredential.user;
         const driverDocRef = doc(db, "drivers", authUser.uid);
         
-        batch.set(driverDocRef, driver);
+        let photoURL = '';
+        if (photoFile) {
+            const storageRef = ref(storage, `drivers/${authUser.uid}/${photoFile.name}`);
+            const snapshot = await uploadBytes(storageRef, photoFile);
+            photoURL = await getDownloadURL(snapshot.ref);
+        }
+
+        const newDriverData = { ...driver, photoURL: photoURL };
+        batch.set(driverDocRef, newDriverData);
 
         if (driver.vehicleId) {
             const vehicleDocRef = doc(db, "vehicles", driver.vehicleId);
@@ -134,15 +144,33 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const updateDriver = async (id: string, updatedDriverData: Partial<Driver>, newPassword?: string) => {
+  const updateDriver = async (id: string, updatedDriverData: Partial<Driver>, newPassword?: string, photoFile?: File) => {
     const driverDocRef = doc(db, "drivers", id);
     const driverDoc = await getDoc(driverDocRef);
     if (!driverDoc.exists()) throw new Error("Motorista não encontrado.");
     
-    const originalDriverData = driverDoc.data() as Driver;
+    const originalDriverData = { id: driverDoc.id, ...driverDoc.data()} as Driver;
     const batch = writeBatch(db);
-
+    
     const fullUpdateData = { ...updatedDriverData };
+    
+    if (photoFile) {
+        const storageRef = ref(storage, `drivers/${id}/${photoFile.name}`);
+        const snapshot = await uploadBytes(storageRef, photoFile);
+        fullUpdateData.photoURL = await getDownloadURL(snapshot.ref);
+
+        if (originalDriverData.photoURL) {
+            try {
+                const oldPhotoRef = ref(storage, originalDriverData.photoURL);
+                await deleteObject(oldPhotoRef);
+            } catch (error: any) {
+                if (error.code !== 'storage/object-not-found') {
+                    console.warn("Could not delete old photo:", error);
+                }
+            }
+        }
+    }
+
 
     const oldVehicleId = originalDriverData.vehicleId;
     const newVehicleId = updatedDriverData.vehicleId;
@@ -159,6 +187,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (newVehicleId) {
         const newVehicleRef = doc(db, "vehicles", newVehicleId);
         batch.update(newVehicleRef, { driverId: id, status: 'Em Uso' });
+        fullUpdateData.status = 'Disponível'; // Driver is available, just has a car now
       }
     }
 
@@ -230,5 +259,3 @@ export const useData = () => {
   }
   return context;
 };
-
-    

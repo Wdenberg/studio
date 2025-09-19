@@ -29,6 +29,7 @@ import {
 import { EditDriverModal } from "./edit-driver-modal";
 import { Input } from "../ui/input";
 import { useToast } from "@/hooks/use-toast";
+import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 
 export function DriversList() {
   const { drivers, vehicles, updateDriver, deleteDriver } = useData();
@@ -111,17 +112,23 @@ export function DriversList() {
         {filteredDrivers.length > 0 ? filteredDrivers.map((driver) => (
           <Card key={driver.id}>
             <CardContent className="p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-              <div className="flex-1">
-                <div className="flex flex-wrap items-center gap-3 mb-2">
-                    <h4 className="font-semibold">{driver.name}</h4>
-                    <Badge variant={getStatusVariant(driver.status)}>{driver.status}</Badge>
+                <div className="flex items-center gap-4 flex-1">
+                    <Avatar className="h-16 w-16">
+                        <AvatarImage src={driver.photoURL} alt={driver.name} />
+                        <AvatarFallback>{driver.name.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1">
+                        <div className="flex flex-wrap items-center gap-3 mb-2">
+                            <h4 className="font-semibold">{driver.name}</h4>
+                            <Badge variant={getStatusVariant(driver.status)}>{driver.status}</Badge>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                        <p><strong>Matrícula:</strong> {driver.matricula}</p>
+                        <p><strong>Telefone:</strong> {driver.phone}</p>
+                        <p className="sm:col-span-2"><strong>Veículo:</strong> {getVehicleInfo(driver.vehicleId)}</p>
+                        </div>
+                    </div>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                  <p><strong>Matrícula:</strong> {driver.matricula}</p>
-                  <p><strong>Telefone:</strong> {driver.phone}</p>
-                  <p className="sm:col-span-2"><strong>Veículo:</strong> {getVehicleInfo(driver.vehicleId)}</p>
-                </div>
-              </div>
               <div className="flex gap-2 flex-wrap w-full md:w-auto">
                 <Button variant="secondary" onClick={() => setEditingDriver(driver)} className="flex-grow md:flex-grow-0">
                   <Edit className="mr-2 h-4 w-4" /> Editar

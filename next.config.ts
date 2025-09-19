@@ -28,6 +28,12 @@ const nextConfig: NextConfig = {
         hostname: 'www.pe.gov.br',
         port: '',
         pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'firebasestorage.googleapis.com',
+        port: '',
+        pathname: '/**',
       }
     ],
   },

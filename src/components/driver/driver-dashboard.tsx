@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useAuth } from "@/contexts/auth-context";
@@ -7,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Car } from "lucide-react";
 import type { Driver } from "@/lib/data";
+import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 
 export function DriverDashboard() {
   const { user } = useAuth();
@@ -39,9 +41,15 @@ export function DriverDashboard() {
               <Car className="h-8 w-8 text-primary" />
               Minha Escala
             </CardTitle>
-            <div className="text-right">
-              <p className="font-semibold">{user.data.name}</p>
-              <Badge variant={getStatusVariant(user.data.status)} className="mt-1">{user.data.status}</Badge>
+            <div className="text-right flex items-center gap-3">
+              <div>
+                <p className="font-semibold">{user.data.name}</p>
+                <Badge variant={getStatusVariant(user.data.status)} className="mt-1">{user.data.status}</Badge>
+              </div>
+               <Avatar>
+                  <AvatarImage src={user.data.photoURL} alt={user.data.name} />
+                  <AvatarFallback>{user.data.name.charAt(0)}</AvatarFallback>
+                </Avatar>
             </div>
           </div>
         </CardHeader>

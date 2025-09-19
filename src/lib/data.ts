@@ -51,6 +51,7 @@ export interface Driver {
     matricula: string;
     email?: string;
     phone: string;
+    photoURL?: string;
     vehicleId?: string | null;
     password?: string;
     status: 'Disponível' | 'Em Demanda' | 'Férias' | 'Folga';

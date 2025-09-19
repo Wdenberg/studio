@@ -12,6 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useData } from "@/contexts/data-context";
 import { useToast } from "@/hooks/use-toast";
 import { PlusCircle } from "lucide-react";
+import { useState } from "react";
+import Image from "next/image";
 
 const addDriverSchema = z.object({
   name: z.string().min(1, "Nome é obrigatório"),
@@ -20,6 +22,7 @@ const addDriverSchema = z.object({
   phone: z.string().min(1, "Telefone é obrigatório"),
   vehicleId: z.string().optional(),
   password: z.string().min(6, "Senha deve ter no mínimo 6 caracteres"),
+  photo: z.any().optional(),
 });
 
 type AddDriverFormValues = z.infer<typeof addDriverSchema>;
@@ -32,6 +35,7 @@ interface AddDriverModalProps {
 export function AddDriverModal({ isOpen, onClose }: AddDriverModalProps) {
   const { addDriver, vehicles } = useData();
   const { toast } = useToast();
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
 
   const form = useForm<AddDriverFormValues>({
     resolver: zodResolver(addDriverSchema),
@@ -42,26 +46,39 @@ export function AddDriverModal({ isOpen, onClose }: AddDriverModalProps) {
       phone: "",
       vehicleId: "",
       password: "",
+      photo: null,
     },
   });
 
+  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      setPhotoPreview(URL.createObjectURL(file));
+      form.setValue("photo", file);
+    }
+  };
+
+
   async function onSubmit(data: AddDriverFormValues) {
+    const { photo, ...driverData } = data;
+
     const newDriverData = {
-      name: data.name,
-      matricula: data.matricula,
-      email: data.email,
-      phone: data.phone,
-      vehicleId: data.vehicleId || null,
+      name: driverData.name,
+      matricula: driverData.matricula,
+      email: driverData.email,
+      phone: driverData.phone,
+      vehicleId: driverData.vehicleId || null,
       status: "Disponível" as const,
     };
     
     try {
-      await addDriver(newDriverData, data.password);
+      await addDriver(newDriverData, driverData.password, photo);
       toast({
         title: "Sucesso!",
         description: "Novo motorista adicionado.",
       });
       form.reset();
+      setPhotoPreview(null);
       onClose();
     } catch(error: any) {
        toast({
@@ -75,7 +92,13 @@ export function AddDriverModal({ isOpen, onClose }: AddDriverModalProps) {
   const availableVehicles = vehicles.filter(v => v.status === 'Disponível' && !v.driverId);
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={(open) => {
+        if (!open) {
+            form.reset();
+            setPhotoPreview(null);
+        }
+        onClose();
+    }}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>Adicionar Novo Motorista</DialogTitle>
@@ -85,6 +108,31 @@ export function AddDriverModal({ isOpen, onClose }: AddDriverModalProps) {
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
+             <FormField
+              control={form.control}
+              name="photo"
+              render={({ field }) => (
+                <FormItem className="flex flex-col items-center">
+                  <FormLabel>Foto de Perfil</FormLabel>
+                   <div className="w-24 h-24 rounded-full bg-muted flex items-center justify-center overflow-hidden">
+                      {photoPreview ? (
+                        <Image src={photoPreview} alt="Preview" width={96} height={96} className="object-cover" />
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Preview</span>
+                      )}
+                    </div>
+                  <FormControl>
+                    <Input 
+                      type="file" 
+                      accept="image/*" 
+                      className="text-sm file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90" 
+                      onChange={handlePhotoChange}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <FormField control={form.control} name="name" render={({ field }) => (
               <FormItem><FormLabel>Nome</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
             )} />
@@ -134,4 +182,3 @@ export function AddDriverModal({ isOpen, onClose }: AddDriverModalProps) {
     </Dialog>
   );
 }
-

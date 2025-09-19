@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -14,6 +14,7 @@ import { useData } from "@/contexts/data-context";
 import { useToast } from "@/hooks/use-toast";
 import { Save } from "lucide-react";
 import type { Driver } from "@/lib/data";
+import Image from "next/image";
 
 const editDriverSchema = z.object({
   name: z.string().min(1, "Nome é obrigatório"),
@@ -22,6 +23,7 @@ const editDriverSchema = z.object({
   phone: z.string().min(1, "Telefone é obrigatório"),
   vehicleId: z.string().optional().nullable(),
   password: z.string().min(6, "A nova senha deve ter no mínimo 6 caracteres").optional().or(z.literal('')),
+  photo: z.any().optional(),
 });
 
 type EditDriverFormValues = z.infer<typeof editDriverSchema>;
@@ -35,6 +37,7 @@ interface EditDriverModalProps {
 export function EditDriverModal({ isOpen, onClose, driver }: EditDriverModalProps) {
   const { vehicles, updateDriver } = useData();
   const { toast } = useToast();
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
 
   const form = useForm<EditDriverFormValues>({
     resolver: zodResolver(editDriverSchema),
@@ -49,9 +52,19 @@ export function EditDriverModal({ isOpen, onClose, driver }: EditDriverModalProp
         phone: driver.phone,
         vehicleId: driver.vehicleId || null,
         password: "",
+        photo: null,
       });
+      setPhotoPreview(driver.photoURL || null);
     }
   }, [driver, form, isOpen]);
+
+  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      setPhotoPreview(URL.createObjectURL(file));
+      form.setValue("photo", file);
+    }
+  };
 
   const availableVehicles = useMemo(() => {
     return vehicles.filter(v => 
@@ -61,13 +74,13 @@ export function EditDriverModal({ isOpen, onClose, driver }: EditDriverModalProp
 
   async function onSubmit(data: EditDriverFormValues) {
     try {
-      const { password, ...driverData } = data;
+      const { password, photo, ...driverData } = data;
       const updatedData: Partial<Driver> = {
           ...driverData,
           vehicleId: data.vehicleId || null
       };
 
-      await updateDriver(driver.id, updatedData, password || undefined);
+      await updateDriver(driver.id, updatedData, password || undefined, photo);
         
       toast({
         title: "Sucesso!",
@@ -84,7 +97,13 @@ export function EditDriverModal({ isOpen, onClose, driver }: EditDriverModalProp
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={(open) => {
+        if (!open) {
+            form.reset();
+            setPhotoPreview(null);
+        }
+        onClose();
+    }}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>Editar Dados do Motorista</DialogTitle>
@@ -94,6 +113,32 @@ export function EditDriverModal({ isOpen, onClose, driver }: EditDriverModalProp
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
+             <FormField
+              control={form.control}
+              name="photo"
+              render={({ field }) => (
+                <FormItem className="flex flex-col items-center">
+                  <FormLabel>Foto de Perfil</FormLabel>
+                   <div className="w-24 h-24 rounded-full bg-muted flex items-center justify-center overflow-hidden">
+                      {photoPreview ? (
+                        <Image src={photoPreview} alt="Preview" width={96} height={96} className="object-cover" />
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Sem Foto</span>
+                      )}
+                    </div>
+                  <FormControl>
+                    <Input 
+                      type="file" 
+                      accept="image/*" 
+                      className="text-sm file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90" 
+                      onChange={handlePhotoChange}
+                    />
+                  </FormControl>
+                  <FormDescription>Selecione uma nova imagem para alterar a atual.</FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <FormField control={form.control} name="name" render={({ field }) => (
               <FormItem><FormLabel>Nome</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
             )} />
@@ -119,6 +164,7 @@ export function EditDriverModal({ isOpen, onClose, driver }: EditDriverModalProp
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
+                      <SelectItem value="" disabled>Nenhum</SelectItem>
                       {availableVehicles.map(v => (
                         <SelectItem key={v.id} value={v.id}>
                           {v.model} ({v.plate})
@@ -148,4 +194,3 @@ export function EditDriverModal({ isOpen, onClose, driver }: EditDriverModalProp
     </Dialog>
   );
 }
-
