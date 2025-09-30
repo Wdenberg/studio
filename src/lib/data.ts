@@ -84,7 +84,7 @@ export interface Request {
     assignedDriver: (Driver & { carModel: string; carPlate: string; }) | null;
     cancellationReason?: string;
 }
-
+/*
 export const defaultDrivers: Omit<Driver, 'id' | 'vehicleId'>[] = [
     {
         name: 'João Silva',
@@ -134,3 +134,4 @@ export const defaultVehicles: Omit<Vehicle, 'id' | 'driverId'>[] = [
         status: 'Disponível',
     }
 ];
+*/

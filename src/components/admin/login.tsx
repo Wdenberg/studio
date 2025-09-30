@@ -26,7 +26,7 @@ export function AdminLogin() {
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(LoginSchema),
     defaultValues: {
-      email: "admin@getra.pe.gov.br",
+      email: "",
       password: "",
     },
   });
